@@ -1,0 +1,37 @@
+# --- Python ---
+PROJECT/.venv/
+PROJECT/backend/**/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Large / generated ML artifacts ---
+# Model weights are build artifacts, not source: regenerate with
+# backend/training/train_bert.py and backend/training/train_tfidf.py.
+# See Challenges and Caveats/03 for why BERT weights (~440MB) are excluded
+# while the small TF-IDF .pkl is kept.
+PROJECT/backend/saved_models/bert/*.safetensors
+PROJECT/backend/saved_models/bert/*.bin
+PROJECT/backend/saved_models/bert/model.safetensors
+PROJECT/logs/
+PROJECT/backend/*.log
+
+# --- Hugging Face / torch cache (lives outside repo normally, belt-and-suspenders) ---
+.cache/
+
+# --- Node / React ---
+PROJECT/frontend/node_modules/
+PROJECT/frontend/dist/
+PROJECT/frontend/.vite/
+PROJECT/frontend/*.local
+
+# --- Env files with secrets ---
+PROJECT/backend/.env
+.env
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
