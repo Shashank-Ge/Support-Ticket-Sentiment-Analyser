@@ -57,6 +57,13 @@ support-ticket-sentiment-analyser/PROJECT/
 
 ## Quick start
 
+### Port 8000 must be free
+
+The backend listens on **8000** per the PRD. If something else on your machine is
+already using it, `uvicorn` fails to bind and the app will not start — check with
+`netstat -ano | grep :8000` (Windows) and stop the other process, or pass `--port`
+and update `frontend/.env`'s `VITE_API_BASE_URL` to match.
+
 ### Backend
 
 ```bash
@@ -115,9 +122,20 @@ Full request/response schemas: see the PRD (section 11) or the live Swagger UI a
 
 ## Evaluation results
 
-See [`docs/evaluation_report.md`](docs/evaluation_report.md) for the full
-methodology and comparison table, generated from the actual metrics produced by
-`training/train_tfidf.py` and `training/train_bert.py` — not hand-typed numbers.
+| Metric | TF-IDF baseline | Fine-tuned BERT |
+|---|---|---|
+| Accuracy | 81.65% | **91.63%** |
+| F1 score | 82.57% | **91.81%** |
+| Precision | 79.96% | **91.50%** |
+| Recall | 85.36% | **92.12%** |
+
+BERT clears every PRD section 12.1 target (accuracy/F1 ≥91%, precision/recall ≥90%)
+and beats TF-IDF by +9.98 points accuracy / +9.24 points F1 — on a 20,000-row
+subsample trained for 1 epoch, not the full 67,349 rows for 3 epochs the PRD
+specifies (see the caveats below for why). See
+[`docs/evaluation_report.md`](docs/evaluation_report.md) for the full methodology,
+generated — not hand-typed — from the real metrics produced by
+`training/train_tfidf.py` and `training/train_bert.py`.
 
 ## Known limitations
 

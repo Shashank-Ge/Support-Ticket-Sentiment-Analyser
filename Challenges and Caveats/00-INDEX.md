@@ -20,6 +20,7 @@ Each entry follows the same four-part shape:
 | 03 | HF Dataset lazy Column rejected by tokenizer's strict `isinstance` check | Medium | Resolved |
 | 04 | Training crashed from memory exhaustion caused by concurrent work | High | Resolved |
 | 05 | Saved TF-IDF `.pkl` only loaded from the script that created it | High | Resolved |
+| 06 | Port 8000 occupied by an unrelated project during integration testing | Low | Resolved |
 
 ### Caveats (known limitations of the delivered system)
 | # | Caveat | Impact |
