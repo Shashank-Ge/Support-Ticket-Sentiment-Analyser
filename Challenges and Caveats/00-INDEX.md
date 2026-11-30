@@ -17,12 +17,17 @@ Each entry follows the same four-part shape:
 |---|---|---|---|
 | 01 | GLUE dataset shorthand `load_dataset("glue","sst2")` no longer works | Blocker | Resolved |
 | 02 | No usable GPU — BERT fine-tuning had to run on CPU | High | Mitigated |
+| 03 | HF Dataset lazy Column rejected by tokenizer's strict `isinstance` check | Medium | Resolved |
+| 04 | Training crashed from memory exhaustion caused by concurrent work | High | Resolved |
+| 05 | Saved TF-IDF `.pkl` only loaded from the script that created it | High | Resolved |
 
 ### Caveats (known limitations of the delivered system)
 | # | Caveat | Impact |
 |---|---|---|
 | 51 | Domain mismatch: trained on movie reviews, deployed for support tickets | Medium |
 | 52 | GLUE `test` split is unlabelled, so all metrics use the 872-row dev split | Low |
+| 53 | BERT training data subsampled to fit the CPU time budget | Medium |
+| 54 | TF-IDF baseline lands below the PRD's 83% target; honest tuning made it worse | Low |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*
