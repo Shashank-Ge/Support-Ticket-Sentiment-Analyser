@@ -1,0 +1,6 @@
+# Shell scripts must keep LF line endings regardless of the checkout
+# platform's autocrlf setting -- a CRLF-terminated script's shebang line
+# (#!/usr/bin/env bash\r) fails to parse correctly on a fresh Windows clone,
+# even though Git Bash runs the file fine once it already has LF endings
+# (as it does on this machine right now).
+*.sh text eol=lf
