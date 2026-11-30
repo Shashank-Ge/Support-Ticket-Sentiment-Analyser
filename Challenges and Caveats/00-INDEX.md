@@ -21,6 +21,8 @@ Each entry follows the same four-part shape:
 | 04 | Training crashed from memory exhaustion caused by concurrent work | High | Resolved |
 | 05 | Saved TF-IDF `.pkl` only loaded from the script that created it | High | Resolved |
 | 06 | Port 8000 occupied by an unrelated project during integration testing | Low | Resolved |
+| 07 | docker-compose build context did not match backend/Dockerfile's expectations | Medium | Resolved |
+| 08 | Two explainability bugs that failed silently (SDPA attention, LIME label default) | Medium | Resolved |
 
 ### Caveats (known limitations of the delivered system)
 | # | Caveat | Impact |

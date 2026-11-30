@@ -13,15 +13,21 @@
 services:
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      # Context is PROJECT/ (this file's own directory), NOT backend/ --
+      # backend/Dockerfile COPYs "backend/..." paths, so it needs the package
+      # layout one level above backend/ visible in the build context. Fixed
+      # after a real build failure; see Challenges and Caveats/07.
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: sentiment-backend
     ports:
       - "8000:8000"
     volumes:
       # Mount saved_models so a model trained on the host (or in a previous
       # container run) is immediately available without rebuilding the image.
-      - ./backend/saved_models:/app/saved_models
+      # Path matches the Dockerfile's WORKDIR /app + "COPY backend/ ./backend/"
+      # layout: the app's own saved_models directory lives at /app/backend/saved_models.
+      - ./backend/saved_models:/app/backend/saved_models
     environment:
       - PYTHONUNBUFFERED=1
     healthcheck:
