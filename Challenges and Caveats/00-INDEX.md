@@ -1,0 +1,28 @@
+# Challenges Faced & Honest Caveats
+
+A running log of every real problem hit while building the Support-Ticket Sentiment
+Classifier, and every known limitation of the finished system.
+
+**Why this document exists:** a project that reports only its successes is not
+credible. Knowing where your own system is weak, and being able to explain why, is
+the difference between a demo and engineering.
+
+Each entry follows the same four-part shape:
+**What happened → Why it happened → How it was resolved → What I learned.**
+
+## Index
+
+### Challenges (problems hit and solved)
+| # | Challenge | Severity | Status |
+|---|---|---|---|
+| 01 | GLUE dataset shorthand `load_dataset("glue","sst2")` no longer works | Blocker | Resolved |
+| 02 | No usable GPU — BERT fine-tuning had to run on CPU | High | Mitigated |
+
+### Caveats (known limitations of the delivered system)
+| # | Caveat | Impact |
+|---|---|---|
+| 51 | Domain mismatch: trained on movie reviews, deployed for support tickets | Medium |
+| 52 | GLUE `test` split is unlabelled, so all metrics use the 872-row dev split | Low |
+
+---
+*Log started 2026-11-30. Entries added in the order they were encountered.*
