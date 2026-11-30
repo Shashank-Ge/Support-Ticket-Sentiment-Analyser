@@ -6,10 +6,16 @@
  * passes a changing `key` so each new result replays the animation.
  */
 import { Clock, Cpu, Quote } from 'lucide-react';
+import ExplainPanel from './ExplainPanel';
 import { ConfidenceBar, SentimentPill } from './ui';
 import { duration, modelLabel } from '../lib/format';
 
-export default function ResultCard({ prediction, showText = true, compact = false }) {
+export default function ResultCard({
+  prediction,
+  showText = true,
+  compact = false,
+  explainable = true,
+}) {
   if (!prediction) return null;
 
   const { text, label, confidence, modelUsed, processingTimeMs } = prediction;
@@ -52,6 +58,10 @@ export default function ResultCard({ prediction, showText = true, compact = fals
       ) : null}
 
       <ConfidenceBar value={confidence} label={label} className={compact ? 'mt-4' : 'mt-5'} />
+
+      {explainable ? (
+        <ExplainPanel text={text} label={label} modelUsed={modelUsed} />
+      ) : null}
     </article>
   );
 }

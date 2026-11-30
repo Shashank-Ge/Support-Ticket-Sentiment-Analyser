@@ -267,6 +267,32 @@ export async function login(username, password) {
   return data;
 }
 
+/**
+ * POST /explain/attention — stretch goal S1. BERT-only: there is no `model`
+ * field because TF-IDF has no attention mechanism to visualise.
+ * Returns { label, label_id, confidence, tokens: [{ token, weight }] }.
+ */
+export async function explainAttention(text) {
+  return request(() => client.post('/explain/attention', { text }));
+}
+
+/**
+ * POST /explain/lime — stretch goal S2. Works for either model (LIME only
+ * needs predict_proba, which both expose identically server-side).
+ * Noticeably slower than a prediction — it reruns inference ~200 times to
+ * fit the local explanation — so callers should show their own loading state.
+ * Returns { label, label_id, confidence, top_features: [{ word, weight }] }.
+ */
+export async function explainLime(text, model = 'bert', numFeatures = 6) {
+  return request(() =>
+    client.post(
+      '/explain/lime',
+      { text, model, num_features: numFeatures },
+      { timeout: 60_000 },
+    ),
+  );
+}
+
 export default {
   predictText,
   predictBatch,
@@ -276,5 +302,7 @@ export default {
   getToken,
   setToken,
   clearToken,
+  explainAttention,
+  explainLime,
   API_BASE_URL,
 };
