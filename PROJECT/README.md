@@ -52,10 +52,25 @@ support-ticket-sentiment-analyser/PROJECT/
 │   └── src/                    pages/ · components/ · services/api.js
 ├── notebooks/                 Exploration notebooks (real, executed outputs)
 ├── docs/                      architecture diagram, evaluation report
+├── start.sh                   one command: launches backend + frontend together
 └── docker-compose.yml
 ```
 
 ## Quick start
+
+### One command for everything
+
+Once dependencies are installed once (venv + `pip install`, `npm install` --
+see below), every future run is one command from `PROJECT/`:
+
+```bash
+./start.sh
+```
+
+Starts the backend (:8000) and frontend (:3000) together, streams both
+logs interleaved with `[backend]`/`[frontend]` prefixes in one terminal, and
+stops both cleanly on Ctrl+C. Run from Git Bash (or WSL/Linux/macOS) --
+it's a bash script, not a PowerShell one.
 
 ### Port 8000 must be free
 
