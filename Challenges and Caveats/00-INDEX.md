@@ -34,6 +34,7 @@ Each entry follows the same four-part shape:
 | 54 | TF-IDF baseline lands below the PRD's 83% target; honest tuning made it worse | Low |
 | 55 | Docker images build successfully; runtime (`docker run`) unverified | Low |
 | 56 | GitHub's 100MB file limit blocks the 418MB BERT weights from a git-based deploy | Medium |
+| 57 | UI redesign implemented fully via tokens; new dependencies deliberately skipped | Low |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*
