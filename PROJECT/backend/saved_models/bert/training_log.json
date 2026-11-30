@@ -1,0 +1,9 @@
+{
+  "events": [
+    "[23:31:21] Loading tokenizer and model: bert-base-uncased",
+    "[23:31:24] Loading SST-2 dataset",
+    "[23:31:28] Stratified subsampling 20000 of 67349 train rows",
+    "[23:31:29] Subsample class balance: {0: 8843, 1: 11157}",
+    "[23:31:29] Config: epochs=2 batch_size=32 max_length=64 lr=2e-05 warmup_steps=125 total_steps=1250"
+  ]
+}
