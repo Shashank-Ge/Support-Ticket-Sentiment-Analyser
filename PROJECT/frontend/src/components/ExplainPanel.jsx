@@ -178,10 +178,10 @@ function AttentionToken({ token, weight }) {
       className="rounded px-0.5 py-0.5 text-ink"
       style={{
         marginLeft: isSubword ? 0 : '0.2rem',
-        // Brand indigo tint scaled by attention weight (0-1). Inline style
+        // Brand teal tint scaled by attention weight (0-1). Inline style
         // because the opacity is a continuous value, not one of a fixed set
         // of Tailwind classes.
-        backgroundColor: `rgba(99, 102, 241, ${0.08 + weight * 0.55})`,
+        backgroundColor: `rgba(22, 140, 131, ${0.08 + weight * 0.42})`,
       }}
       title={`attention weight: ${weight.toFixed(3)}`}
     >

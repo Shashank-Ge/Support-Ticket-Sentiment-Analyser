@@ -217,7 +217,7 @@ export default function Bulk() {
               <p className="text-sm font-semibold text-ink">
                 {file ? file.name : 'Drop your CSV here'}
               </p>
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-1 font-mono text-xs text-ink-muted">
                 {file
                   ? `${(file.size / 1024).toFixed(1)} KB`
                   : 'or click to browse — up to 1,000 rows'}
@@ -262,7 +262,7 @@ export default function Bulk() {
                     {status === 'parsing' ? 'Parsing CSV…' : 'Running inference…'}
                   </p>
                   {status === 'analyzing' ? (
-                    <span className="tabular text-xs font-semibold text-ink-muted">
+                    <span className="tabular font-mono text-xs font-semibold text-ink-muted">
                       {progress.done} / {progress.total}
                     </span>
                   ) : null}
@@ -417,7 +417,7 @@ export default function Bulk() {
                             style={{ width: `${r.confidence * 100}%` }}
                           />
                         </div>
-                        <span className="tabular w-12 shrink-0 text-right text-xs font-semibold text-ink">
+                        <span className="tabular w-12 shrink-0 text-right font-mono text-xs font-semibold text-ink">
                           {(r.confidence * 100).toFixed(1)}%
                         </span>
                       </div>

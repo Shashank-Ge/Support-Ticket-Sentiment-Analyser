@@ -181,17 +181,17 @@ export default function Report() {
                             {row.help}
                           </span>
                         </th>
-                        <td className="tabular px-3 py-3.5 text-right font-semibold text-ink">
+                        <td className="tabular px-3 py-3.5 text-right font-mono font-semibold text-ink">
                           {metricNumber(bert?.[row.key])}%
                         </td>
-                        <td className="tabular px-3 py-3.5 text-right text-ink-muted">
+                        <td className="tabular px-3 py-3.5 text-right font-mono text-ink-muted">
                           {metricNumber(tfidf?.[row.key])}%
                         </td>
                         <td className="px-5 py-3.5 text-right sm:px-6">
                           {delta != null ? (
                             // Improvement delta highlighted in green, per PRD.
                             <span
-                              className={`tabular rounded-full px-2 py-0.5 text-xs font-bold ${
+                              className={`tabular rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                                 delta >= 0
                                   ? 'bg-sentiment-positive/12 text-sentiment-positive'
                                   : 'bg-sentiment-negative/12 text-sentiment-negative'

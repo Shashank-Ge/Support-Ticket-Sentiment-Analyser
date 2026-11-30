@@ -109,7 +109,7 @@ export function ConfidenceBar({ value, label = 'Positive', showValue = true, cla
       {showValue ? (
         <div className="mb-1.5 flex items-baseline justify-between">
           <span className="text-xs font-medium text-ink-muted">Confidence</span>
-          <span className="tabular text-sm font-semibold text-ink">
+          <span className="tabular font-mono text-sm font-semibold text-ink">
             {(safe * 100).toFixed(1)}%
           </span>
         </div>
@@ -164,7 +164,7 @@ export function StatTile({ label, value, unit, hint, icon: Icon, accent = 'defau
           </span>
         ) : null}
       </div>
-      <p className={`tabular mt-3 text-3xl font-bold leading-none ${accentClass}`}>
+      <p className={`tabular mt-3 font-mono text-3xl font-bold leading-none ${accentClass}`}>
         {value}
         {unit ? <span className="ml-1 text-lg font-semibold text-ink-muted">{unit}</span> : null}
       </p>
