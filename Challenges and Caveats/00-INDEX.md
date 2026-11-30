@@ -29,6 +29,7 @@ Each entry follows the same four-part shape:
 | 52 | GLUE `test` split is unlabelled, so all metrics use the 872-row dev split | Low |
 | 53 | BERT training data subsampled to fit the CPU time budget | Medium |
 | 54 | TF-IDF baseline lands below the PRD's 83% target; honest tuning made it worse | Low |
+| 55 | docker-compose was written but not validated end-to-end | Low |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*
