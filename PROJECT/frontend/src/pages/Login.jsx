@@ -8,14 +8,13 @@
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Eye, EyeOff, Info, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Info, LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import { Card, ErrorState, Spinner } from '../components/ui';
 import { clearToken, getToken, login } from '../services/api';
 
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
@@ -108,33 +107,17 @@ export default function Login() {
               <label htmlFor="password" className="label">
                 Password
               </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  disabled={loading}
-                  className="field pr-11"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  disabled={loading}
-                  className="absolute inset-y-0 right-0 flex items-center px-3.5 text-ink-faint transition-colors hover:text-ink-muted disabled:cursor-not-allowed"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  tabIndex={-1}
-                >
-                  {showPassword ? (
-                    <EyeOff size={15} aria-hidden="true" />
-                  ) : (
-                    <Eye size={15} aria-hidden="true" />
-                  )}
-                </button>
-              </div>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                disabled={loading}
+                className="field"
+                required
+              />
             </div>
 
             {error ? <ErrorState message={error} compact /> : null}

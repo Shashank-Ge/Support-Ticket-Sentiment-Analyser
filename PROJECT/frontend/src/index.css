@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   html {
@@ -25,21 +25,20 @@
   }
 
   ::selection {
-    background-color: rgba(22, 140, 131, 0.18);
-    color: #202939;
+    background-color: rgba(79, 70, 229, 0.4);
+    color: #f8fafc;
   }
 
-  /* Consistent focus ring across every interactive element — accent teal,
-     visible against the white/near-white surfaces this theme uses. */
+  /* Consistent focus ring across every interactive element. */
   :focus-visible {
-    outline: 2px solid #168c83;
+    outline: 2px solid #6366f1;
     outline-offset: 2px;
   }
 
-  /* Scrollbars, themed to the light canvas instead of the OS default. */
+  /* Scrollbars, themed to the dark canvas instead of the OS default. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #d3d9e1 transparent;
+    scrollbar-color: #334155 transparent;
   }
   *::-webkit-scrollbar {
     width: 10px;
@@ -49,12 +48,12 @@
     background: transparent;
   }
   *::-webkit-scrollbar-thumb {
-    background-color: #d3d9e1;
+    background-color: #334155;
     border-radius: 9999px;
-    border: 2px solid #f7f8fa;
+    border: 2px solid #0f172a;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #b7c0cc;
+    background-color: #475569;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -69,8 +68,8 @@
 }
 
 @layer components {
-  /* The standard card surface: white, a hairline border for definition on a
-     near-white canvas, and restrained elevation — never a dramatic shadow. */
+  /* The standard card surface: PRD card background + radius + shadow, plus a
+     hairline border, which is what keeps cards legible on a dark canvas. */
   .card {
     @apply rounded-token border border-hairline bg-surface shadow-token;
   }
@@ -85,24 +84,21 @@
            disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Teal accent, used deliberately: this is a primary action, and the brief
-     reserves teal for exactly that — not a glow, just a clean solid fill
-     with a subtle hover darken and lift. */
   .btn-primary {
     @apply btn bg-brand-primary text-white shadow-token
-           hover:bg-brand-hover hover:shadow-token-lg
+           hover:bg-brand-hover hover:shadow-glow-primary
            active:translate-y-px disabled:hover:bg-brand-primary disabled:hover:shadow-token;
   }
 
   .btn-ghost {
-    @apply btn border border-hairline bg-surface text-ink-muted
+    @apply btn border border-hairline bg-surface-sunken text-ink-muted
            hover:border-hairline-strong hover:bg-surface-raised hover:text-ink;
   }
 
   .field {
-    @apply w-full rounded-token border border-hairline bg-surface px-4 py-3 text-sm text-ink
+    @apply w-full rounded-token border border-hairline bg-surface-sunken px-4 py-3 text-sm text-ink
            placeholder:text-ink-faint transition-colors duration-200
-           focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15;
+           focus:border-brand-soft focus:outline-none focus:ring-2 focus:ring-brand-soft/30;
   }
 
   .label {
@@ -111,6 +107,6 @@
 
   /* Section eyebrow used above page titles. */
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary;
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-soft;
   }
 }

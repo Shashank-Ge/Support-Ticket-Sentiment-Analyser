@@ -36,14 +36,14 @@ export default function ResultCard({
         <div className="flex items-center gap-3">
           <SentimentPill label={label} />
           {modelUsed ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
               <Cpu size={13} aria-hidden="true" />
               {modelLabel(modelUsed)}
             </span>
           ) : null}
         </div>
         {processingTimeMs != null ? (
-          <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface-sunken px-2.5 py-1 font-mono text-xs text-ink-muted">
+          <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface-sunken px-2.5 py-1 text-xs text-ink-muted">
             <Clock size={12} aria-hidden="true" />
             {duration(processingTimeMs)}
           </span>

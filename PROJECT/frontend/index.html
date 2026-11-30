@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,31 +7,29 @@
       name="description"
       content="Support-Ticket Sentiment Classifier — fine-tuned BERT vs TF-IDF baseline, served over a FastAPI inference API."
     />
-    <meta name="theme-color" content="#172B4D" />
+    <meta name="theme-color" content="#0F172A" />
     <title>Sentinel — Support-Ticket Sentiment Classifier</title>
 
-    <!-- Inter for interface type; JetBrains Mono for technical/numeric
-         metadata (processing time, model identifiers, metric figures).
-         Preconnect so both land before first paint. -->
+    <!-- Inter (PRD 9.3). Preconnect so the font lands before first paint. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Inline SVG favicon: brand-navy mark. Keeps the app fully offline-capable. -->
+    <!-- Inline SVG favicon: brand-indigo pulse glyph. Keeps the app fully offline-capable. -->
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172B4D'/%3E%3Cpath d='M6 20l4-6 4 4 4-8 4 6 2-3' stroke='%23168C83' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234F46E5'/%3E%3Cpath d='M6 20l4-6 4 4 4-8 4 6 2-3' stroke='%23F8FAFC' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
     />
 
-    <!-- Paint the canvas immediately: prevents a flash of unstyled white before CSS loads. -->
+    <!-- Paint the dark canvas immediately: prevents a white flash before CSS loads. -->
     <style>
       html,
       body {
-        background-color: #f7f8fa;
-        color: #202939;
+        background-color: #0f172a;
+        color: #f8fafc;
       }
     </style>
   </head>
