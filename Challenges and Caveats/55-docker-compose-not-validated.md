@@ -1,34 +1,41 @@
-# Caveat 55 — docker-compose was written but not validated end-to-end
+# Caveat 55 — Docker images build successfully; runtime (`docker run`) is not currently verified
 
-**Impact:** Low — a stretch goal (PRD S2/S3), not a core deliverable
-**Status:** Honest, not hidden
+**Impact:** Low — the build (the harder half) is proven; the run step is
+blocked by an unrelated, self-inflicted environment issue, not a project bug
+**Status:** Updated after actually attempting it (see Challenge 09)
 
-## The gap
+## Current, accurate state
 
-`docker-compose.yml`, `backend/Dockerfile`, and `frontend/Dockerfile` are all
-written, reviewed, and follow standard, defensible patterns (multi-stage frontend
-build, model weights mounted from the host rather than baked into the image,
-healthcheck-gated startup ordering). They were **not** actually built and run
-end-to-end: Docker Desktop's CLI is installed on this machine but its daemon was
-not running, and starting it plus doing a real build (installing torch and
-transformers inside a fresh container -- a non-trivial download and build step)
-was judged not worth the remaining time against a stretch goal, with the core
-deliverables (both trained models, the API, the frontend) already verified
-working end-to-end outside Docker.
+This caveat originally said Docker was untried. That changed: `docker compose
+build` was run for real, a real build-context bug was found and fixed
+(Challenge 07), and both images built successfully from the project's actual
+Dockerfiles --
 
-## Why this is being stated plainly
+```
+project-backend:latest   1.37GB
+project-frontend:latest  311MB
+```
 
-Every other claim in this project's documentation is backed by something that
-was actually run and checked: TF-IDF and BERT's metrics are measured, not
-assumed; the API was curl-verified live, not just unit-tested; the notebooks are
-executed, not hand-typed. Docker is the one piece that stops at "this should
-work" rather than "this was confirmed to work," and the difference matters
-enough to say so rather than let the Dockerfiles' presence imply otherwise.
+Attempting to then run those images (`docker run`) collided with a live local
+demo for memory, and an over-aggressive attempt to free that memory corrupted
+Docker Desktop's WSL2 virtual disk -- a real incident, fully written up in
+Challenge 09. Runtime validation was not completed after that, and repairing
+Docker Desktop's VM was deliberately left for later rather than pursued
+under the deadline.
+
+## What this does and does not mean
+
+- **Does mean:** the Dockerfiles and docker-compose.yml are real, checked,
+  working build configuration -- not aspirational boilerplate.
+- **Does not mean:** `docker compose up` has been confirmed to serve working
+  traffic end-to-end on this machine, at this time.
 
 ## What I learned
 
-**"It's written" and "it runs" are different claims**, and a deliverable with a
-hard deadline needs an honest marker for which one applies to each piece. For
-every core requirement in this project, that marker is "it runs" -- this is the
-one exception, confined to a stretch goal rather than anything load-bearing to
-the main presentation.
+Carried over from the original version of this caveat, and reinforced rather
+than contradicted by what happened next: **"it builds" and "it runs" are
+different claims**, and so is "it ran once" versus "it runs now" -- state
+changes, and a caveat has to track what is actually true at the moment it is
+read, not what was true when it was first written. This file was rewritten
+rather than left stale the moment the facts underneath it changed twice in
+one night.

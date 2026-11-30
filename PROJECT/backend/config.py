@@ -74,3 +74,15 @@ if JWT_SECRET_IS_DEFAULT:
 
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
+
+# ---------------------------------------------------------------------------
+# BERT weight source (cloud deployment)
+# ---------------------------------------------------------------------------
+# The fine-tuned weights are ~418MB, over GitHub's 100MB per-file limit, so
+# they cannot ride along in the repo a host like Render builds from. Setting
+# this to a Hugging Face Hub model repo id (e.g. "yourname/sentiment-bert-sst2")
+# makes BERTClassifier download from the Hub instead of expecting a local
+# saved_models/bert/ directory -- see backend/training/push_to_hub.py for the
+# upload side, and Caveat 56 for the full reasoning. Local development is
+# unaffected: an existing local directory is always preferred when present.
+BERT_HF_REPO_ID = os.getenv("BERT_HF_REPO_ID", "")

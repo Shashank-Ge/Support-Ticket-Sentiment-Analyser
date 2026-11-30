@@ -56,7 +56,7 @@ class ModelRegistry:
 
         try:
             self.bert = BERTClassifier()
-            logger.info("Fine-tuned BERT loaded from %s", self.bert.model_dir)
+            logger.info("Fine-tuned BERT loaded from %s", self.bert.model_source)
         except ModelNotLoadedError as exc:
             self.load_errors["bert"] = str(exc)
             logger.warning(

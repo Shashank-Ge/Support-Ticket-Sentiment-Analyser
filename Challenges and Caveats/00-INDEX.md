@@ -23,6 +23,7 @@ Each entry follows the same four-part shape:
 | 06 | Port 8000 occupied by an unrelated project during integration testing | Low | Resolved |
 | 07 | docker-compose build context did not match backend/Dockerfile's expectations | Medium | Resolved |
 | 08 | Two explainability bugs that failed silently (SDPA attention, LIME label default) | Medium | Resolved |
+| 09 | Validating Docker too aggressively corrupted Docker Desktop's WSL VM | Medium | Partially resolved |
 
 ### Caveats (known limitations of the delivered system)
 | # | Caveat | Impact |
@@ -31,7 +32,8 @@ Each entry follows the same four-part shape:
 | 52 | GLUE `test` split is unlabelled, so all metrics use the 872-row dev split | Low |
 | 53 | BERT training data subsampled to fit the CPU time budget | Medium |
 | 54 | TF-IDF baseline lands below the PRD's 83% target; honest tuning made it worse | Low |
-| 55 | docker-compose was written but not validated end-to-end | Low |
+| 55 | Docker images build successfully; runtime (`docker run`) unverified | Low |
+| 56 | GitHub's 100MB file limit blocks the 418MB BERT weights from a git-based deploy | Medium |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*

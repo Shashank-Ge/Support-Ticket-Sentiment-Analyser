@@ -1,0 +1,35 @@
+# Render Blueprint for the FastAPI backend.
+#
+# Deploy: in the Render dashboard, "New +" -> "Blueprint", connect this
+# GitHub repo. Render reads this file automatically because it sits at the
+# repository root (a requirement of Render's blueprint spec -- it is not
+# something that can live inside PROJECT/ alongside the rest of the code).
+#
+# `rootDir` is what makes a monorepo layout work: every build/start command
+# below runs with PROJECT/backend as the working directory, even though this
+# file itself lives one level above PROJECT/.
+#
+# Before the backend can serve real BERT predictions here, push the model to
+# Hugging Face Hub once (python -m backend.training.push_to_hub <repo-id> --
+# see backend/training/push_to_hub.py) and set BERT_HF_REPO_ID below to that
+# repo id. The git repo itself cannot hold the ~418MB weights (GitHub's
+# 100MB per-file limit) -- see Challenges and Caveats/56.
+
+services:
+  - type: web
+    name: sentiment-classifier-api
+    runtime: python
+    plan: free
+    rootDir: PROJECT/backend
+    buildCommand: "pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 && pip install -r requirements.txt"
+    startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: BERT_HF_REPO_ID
+        sync: false  # set in the Render dashboard after running push_to_hub.py
+      - key: JWT_SECRET_KEY
+        generateValue: true  # Render mints a real random secret, never this file
+      - key: ALLOWED_ORIGINS
+        sync: false  # set to the deployed Vercel frontend's URL once known

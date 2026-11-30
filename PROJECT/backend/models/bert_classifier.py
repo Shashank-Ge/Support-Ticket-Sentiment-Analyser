@@ -20,6 +20,7 @@ import numpy as np
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+from backend.config import BERT_HF_REPO_ID
 from backend.data.data_loader import label_to_name
 from backend.models.errors import InferenceError, InvalidInputError, ModelNotLoadedError
 
@@ -59,10 +60,26 @@ class BERTClassifier:
         # run was CPU too. `.cuda()` would raise here, so we do not pretend.
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-        self._assert_artifacts_present()
+        # Source resolution order: a local trained copy (fast, no network --
+        # the normal case during development and the case this machine uses
+        # right now) first; a Hugging Face Hub repo id second, ONLY if the
+        # local directory has nothing usable. This is what lets the exact
+        # same code run unmodified on a host like Render, where the ~418MB
+        # weights cannot be committed to the git repo it builds from (GitHub's
+        # 100MB per-file limit) -- see backend/training/push_to_hub.py and
+        # Challenges and Caveats/56.
+        if self._has_local_artifacts():
+            source = str(self.model_dir)
+            self.model_source = f"local:{self.model_dir}"
+        elif BERT_HF_REPO_ID:
+            source = BERT_HF_REPO_ID
+            self.model_source = f"huggingface_hub:{BERT_HF_REPO_ID}"
+        else:
+            self._raise_not_found()
+            return  # unreachable; satisfies static analysis
 
         try:
-            self._tokenizer = AutoTokenizer.from_pretrained(str(self.model_dir))
+            self._tokenizer = AutoTokenizer.from_pretrained(source)
             # attn_implementation="eager" is required for explain_attention()
             # below: transformers 5.x defaults to the SDPA attention kernel,
             # which fuses the whole attention computation and never
@@ -74,11 +91,11 @@ class BERTClassifier:
             # is purely about being able to read the attention weights out.
             # See Challenges and Caveats/08.
             self._model = AutoModelForSequenceClassification.from_pretrained(
-                str(self.model_dir), attn_implementation="eager"
+                source, attn_implementation="eager"
             )
         except Exception as exc:  # noqa: BLE001 -- transformers raises many types
             raise ModelNotLoadedError(
-                f"Failed to load the fine-tuned BERT model at {self.model_dir}: {exc}"
+                f"Failed to load the fine-tuned BERT model from {source}: {exc}"
             ) from exc
 
         self._model.to(self.device)
@@ -88,23 +105,39 @@ class BERTClassifier:
         # non-deterministic between identical requests.
         self._model.eval()
 
-    def _assert_artifacts_present(self) -> None:
-        """Fail fast and legibly when training has not finished yet."""
+    def _has_local_artifacts(self) -> bool:
+        """Whether a complete, loadable model already sits on local disk."""
+        return (
+            self.model_dir.is_dir()
+            and (self.model_dir / _CONFIG_FILENAME).exists()
+            and any((self.model_dir / name).exists() for name in _WEIGHT_FILENAMES)
+        )
+
+    def _raise_not_found(self) -> None:
+        """Fail fast and legibly when there is no local AND no Hub source.
+
+        Three distinct causes get three distinct messages, because "the
+        weights don't exist" and "I don't know where to look for them" are
+        different problems with different fixes.
+        """
         if not self.model_dir.is_dir():
             raise ModelNotLoadedError(
-                f"BERT model directory {self.model_dir} does not exist. "
-                "Train it first: python -m backend.training.train_bert"
+                f"BERT model directory {self.model_dir} does not exist, and no "
+                "BERT_HF_REPO_ID is configured. Train it locally first: "
+                "python -m backend.training.train_bert -- or set BERT_HF_REPO_ID "
+                "to a Hugging Face Hub repo (see backend/training/push_to_hub.py)."
             )
         if not (self.model_dir / _CONFIG_FILENAME).exists():
             raise ModelNotLoadedError(
-                f"No {_CONFIG_FILENAME} in {self.model_dir}: BERT fine-tuning has "
-                "not finished writing its artifacts yet."
+                f"No {_CONFIG_FILENAME} in {self.model_dir}, and no BERT_HF_REPO_ID "
+                "is configured: BERT fine-tuning has not finished writing its "
+                "artifacts yet, and there is no Hub fallback to use instead."
             )
-        if not any((self.model_dir / name).exists() for name in _WEIGHT_FILENAMES):
-            raise ModelNotLoadedError(
-                f"No model weights ({' or '.join(_WEIGHT_FILENAMES)}) in "
-                f"{self.model_dir}: BERT fine-tuning has not finished yet."
-            )
+        raise ModelNotLoadedError(
+            f"No model weights ({' or '.join(_WEIGHT_FILENAMES)}) in "
+            f"{self.model_dir}, and no BERT_HF_REPO_ID is configured: BERT "
+            "fine-tuning has not finished yet, and there is no Hub fallback."
+        )
 
     @torch.no_grad()
     def predict(self, text: str) -> dict:
