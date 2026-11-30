@@ -1,0 +1,32 @@
+{
+  "tfidf_baseline": {
+    "model": "tfidf_baseline",
+    "accuracy": 0.8165,
+    "f1_score": 0.8257,
+    "precision": 0.7996,
+    "recall": 0.8536,
+    "evaluation_set": "GLUE SST-2 dev split (872 examples)",
+    "training_config": {
+      "vectorizer": "TfidfVectorizer",
+      "max_features": 10000,
+      "ngram_range": [
+        1,
+        2
+      ],
+      "min_df": 2,
+      "sublinear_tf": true,
+      "classifier": "LogisticRegression",
+      "solver": "lbfgs",
+      "C": 1.0,
+      "max_iter": 1000,
+      "train_examples": 67349,
+      "vocabulary_size": 10000,
+      "preprocessing": "lowercase + strip punctuation/special characters"
+    },
+    "training_seconds": 21.5,
+    "label_names": [
+      "Negative",
+      "Positive"
+    ]
+  }
+}
