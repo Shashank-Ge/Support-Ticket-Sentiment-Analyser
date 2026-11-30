@@ -284,6 +284,86 @@ class TokenResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Explainability (PRD stretch goal S1: attention visualization, S2: LIME)
+# ---------------------------------------------------------------------------
+class AttentionExplainRequest(BaseModel):
+    text: str = Field(..., description="The text to explain. BERT only.")
+
+    @field_validator("text")
+    @classmethod
+    def text_must_be_meaningful(cls, value: str) -> str:
+        return _validate_text(value)
+
+    model_config = {
+        "json_schema_extra": {"example": {"text": "This product is terrible"}}
+    }
+
+
+class AttentionToken(BaseModel):
+    token: str = Field(..., description="One BERT WordPiece token, including [CLS]/[SEP].")
+    weight: float = Field(
+        ..., ge=0.0, le=1.0,
+        description="Last-layer [CLS] attention to this token, normalised so the max is 1.0.",
+    )
+
+
+class AttentionExplainResponse(BaseModel):
+    text: str
+    label: str
+    label_id: int
+    confidence: float
+    tokens: list[AttentionToken] = Field(
+        ..., description="One entry per WordPiece token, in sentence order."
+    )
+
+
+class LimeExplainRequest(BaseModel):
+    text: str = Field(..., description="The text to explain. Needs at least two words.")
+    model: ModelChoice = Field(
+        default=ModelChoice.BERT,
+        description="Which classifier to explain. 'both' is not supported here.",
+    )
+    num_features: int = Field(
+        default=6, ge=1, le=15,
+        description="How many top contributing words to return.",
+    )
+
+    @field_validator("text")
+    @classmethod
+    def text_must_be_meaningful(cls, value: str) -> str:
+        return _validate_text(value)
+
+    @field_validator("model")
+    @classmethod
+    def model_must_not_be_both(cls, value: ModelChoice) -> ModelChoice:
+        if value is ModelChoice.BOTH:
+            raise ValueError("LIME explains one model at a time; use 'bert' or 'tfidf'.")
+        return value
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {"text": "This product is terrible", "model": "bert", "num_features": 6}
+        }
+    }
+
+
+class LimeFeature(BaseModel):
+    word: str
+    weight: float = Field(
+        ..., description="Positive = pushed toward the predicted label; negative = away from it."
+    )
+
+
+class LimeExplainResponse(BaseModel):
+    text: str
+    label: str
+    label_id: int
+    confidence: float
+    model_used: str
+    top_features: list[LimeFeature] = Field(..., description="Sorted by |weight| descending.")
+
+
+# ---------------------------------------------------------------------------
 # Errors
 # ---------------------------------------------------------------------------
 class ErrorResponse(BaseModel):

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -62,8 +63,18 @@ class BERTClassifier:
 
         try:
             self._tokenizer = AutoTokenizer.from_pretrained(str(self.model_dir))
+            # attn_implementation="eager" is required for explain_attention()
+            # below: transformers 5.x defaults to the SDPA attention kernel,
+            # which fuses the whole attention computation and never
+            # materialises per-head probability tensors -- output_attentions=
+            # True on the default implementation silently returns an EMPTY
+            # tuple instead of raising, which is what made this bug non-obvious.
+            # "eager" is mathematically identical (same computation, just not
+            # kernel-fused), so predictions/confidence are unaffected -- this
+            # is purely about being able to read the attention weights out.
+            # See Challenges and Caveats/08.
             self._model = AutoModelForSequenceClassification.from_pretrained(
-                str(self.model_dir)
+                str(self.model_dir), attn_implementation="eager"
             )
         except Exception as exc:  # noqa: BLE001 -- transformers raises many types
             raise ModelNotLoadedError(
@@ -156,6 +167,103 @@ class BERTClassifier:
             }
             for label_id, confidence in zip(label_ids.tolist(), confidences.tolist())
         ]
+
+    @torch.no_grad()
+    def predict_proba(self, texts: list[str]) -> np.ndarray:
+        """Full class-probability matrix, ordered [P(Negative), P(Positive)].
+
+        Stretch goal S2 (LIME): the same reason TFIDFClassifier has this
+        method -- LIME needs both class probabilities for many perturbed
+        copies of the input, not just the winning label's confidence.
+        label_to_name's ordering (0=Negative, 1=Positive) IS this column
+        order already, so no re-indexing is needed the way TF-IDF's
+        `self._classes` required.
+        """
+        if not texts:
+            return np.empty((0, 2))
+        encoded = self._tokenizer(
+            list(texts), truncation=True, max_length=MAX_LENGTH, padding=True, return_tensors="pt"
+        )
+        encoded = {key: value.to(self.device) for key, value in encoded.items()}
+        logits = self._model(**encoded).logits
+        return torch.softmax(logits, dim=-1).cpu().numpy()
+
+    @torch.no_grad()
+    def explain_attention(self, text: str) -> dict:
+        """Stretch goal S1: which words BERT's last layer attended to for [CLS].
+
+        BERT's final hidden state at the [CLS] position is what the
+        classification head actually reads (see 03_bert_finetuning.ipynb for
+        why) -- it is trained to accumulate a sentence summary there. The
+        last attention layer's [CLS]-row therefore says, in a rough but
+        genuine sense, "how much weight did the token that makes the decision
+        place on each input token." Averaged across all 12 heads, since
+        different heads specialise in different things and no single head is
+        "the" sentiment signal.
+
+        This is a real limitation, not a formality: attention weight is not
+        proven to equal causal importance (a token can be attended to for
+        reasons unrelated to sentiment, e.g. grammatical agreement). It is
+        presented here as a heuristic indicator, which is the mainstream,
+        honest framing of attention-based explanation in the literature --
+        and it is why this project ALSO ships LIME (explain_lime in
+        backend/explain.py), which measures something stronger: how the
+        PREDICTION actually changes when a word is removed.
+
+        Returns:
+            {"label": ..., "label_id": ..., "confidence": ...,
+             "tokens": [{"token": str, "weight": float}, ...]}
+            weight is normalised to [0, 1] (max token = 1.0) so the frontend
+            can map it directly to a highlight opacity.
+        """
+        if text is None or not text.strip():
+            raise InvalidInputError("Input text must not be empty.")
+
+        try:
+            encoded = self._tokenizer(
+                text, truncation=True, max_length=MAX_LENGTH, return_tensors="pt"
+            )
+            encoded = {key: value.to(self.device) for key, value in encoded.items()}
+            output = self._model(**encoded, output_attentions=True)
+        except Exception as exc:  # noqa: BLE001
+            raise InferenceError(f"BERT attention extraction failed: {exc}") from exc
+
+        # output.attentions: tuple of 12 layers, each (batch=1, heads=12, seq, seq).
+        # [-1] = last layer (closest to the decision), [0] = the one sequence in
+        # this batch, mean(dim=0) = average over heads -> (seq, seq). Row 0 is
+        # the [CLS] token's attention distribution over every token, itself
+        # included.
+        last_layer_attn = output.attentions[-1][0].mean(dim=0)
+        cls_attention = last_layer_attn[0].cpu().numpy()
+
+        token_ids = encoded["input_ids"][0].cpu().tolist()
+        tokens = self._tokenizer.convert_ids_to_tokens(token_ids)
+
+        # [CLS]'s attention to itself is structurally large (it is always a
+        # valid, cheap attention target) and would otherwise dominate and
+        # flatten every other token's bar in the UI to near-invisible.
+        # Excluding it is a deliberate presentation choice, not a correctness
+        # one -- the raw, unfiltered weights are still what drove the
+        # prediction; this only affects which numbers get shown.
+        display_weights = cls_attention.copy()
+        if tokens and tokens[0] == self._tokenizer.cls_token:
+            display_weights[0] = 0.0
+
+        max_weight = float(display_weights.max()) if display_weights.size else 1.0
+        normalised = (display_weights / max_weight) if max_weight > 0 else display_weights
+
+        probabilities = torch.softmax(output.logits, dim=-1)[0]
+        confidence, label_id = probabilities.max(dim=-1)
+
+        return {
+            "label": label_to_name(int(label_id)),
+            "label_id": int(label_id),
+            "confidence": round(float(confidence), 4),
+            "tokens": [
+                {"token": token, "weight": round(float(weight), 4)}
+                for token, weight in zip(tokens, normalised)
+            ],
+        }
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ from backend.config import (
 )
 from backend.model_registry import registry
 from backend.rate_limit import RateLimitMiddleware
-from backend.routers import auth, batch, health, metrics, predict
+from backend.routers import auth, batch, explain, health, metrics, predict
 
 logging.basicConfig(
     level=logging.INFO,
@@ -181,6 +181,7 @@ app.include_router(predict.router, prefix=API_PREFIX)
 app.include_router(batch.router, prefix=API_PREFIX)
 app.include_router(metrics.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(explain.router, prefix=API_PREFIX)
 
 
 @app.get("/", tags=["system"], summary="API index")

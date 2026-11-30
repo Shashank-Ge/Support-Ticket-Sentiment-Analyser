@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import joblib
+import numpy as np
 
 from backend.data.data_loader import label_to_name
 from backend.models.errors import InferenceError, InvalidInputError, ModelNotLoadedError
@@ -134,6 +135,33 @@ class TFIDFClassifier:
                 }
             )
         return results
+
+
+    def predict_proba(self, texts: list[str]) -> np.ndarray:
+        """Full class-probability matrix, ordered [P(Negative), P(Positive)].
+
+        Stretch goal S2 (LIME): LIME perturbs a sentence into many variants
+        (dropping words) and needs the *full* probability distribution for
+        each one to fit a local linear explanation -- not just the winning
+        label's confidence, which is all predict()/predict_batch() expose.
+
+        Re-ordered to the fixed [Negative, Positive] axis (rather than
+        whatever order self._classes happens to hold) so this lines up with
+        BERTClassifier.predict_proba's columns -- `backend/explain.py` calls
+        either model through the same interface without caring which one it
+        got.
+        """
+        if not texts:
+            return np.empty((0, 2))
+        try:
+            raw = self._pipeline.predict_proba(list(texts))
+        except Exception as exc:  # noqa: BLE001
+            raise InferenceError(f"TF-IDF inference failed: {exc}") from exc
+
+        ordered = np.zeros((raw.shape[0], 2))
+        for column_index, label_id in enumerate(self._classes):
+            ordered[:, int(label_id)] = raw[:, column_index]
+        return ordered
 
 
 if __name__ == "__main__":

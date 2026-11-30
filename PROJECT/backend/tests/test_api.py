@@ -302,3 +302,90 @@ def test_predict_bert_returns_503_when_not_loaded(client, bert_available):
     response = client.post(PREDICT_URL, json={"text": CLEARLY_NEGATIVE, "model": "bert"})
     assert response.status_code == 503
     assert "not loaded" in response.json()["detail"].lower()
+
+
+# ---------------------------------------------------------------------------
+# Explainability -- stretch goals S1 (attention) and S2 (LIME)
+# ---------------------------------------------------------------------------
+ATTENTION_URL = "/api/v1/explain/attention"
+LIME_URL = "/api/v1/explain/lime"
+
+
+def test_explain_attention_returns_one_weight_per_token(client, bert_available):
+    """Regression test for the SDPA bug (Challenges and Caveats/08): a model
+    loaded without attn_implementation="eager" returns an EMPTY attentions
+    tuple instead of raising, so this asserts real, non-empty, well-formed
+    output rather than just a 200 status -- a 200 with an empty token list
+    would have silently passed a weaker test.
+    """
+    if not bert_available:
+        pytest.skip("BERT not loaded yet; see test_predict_bert_when_loaded.")
+
+    response = client.post(ATTENTION_URL, json={"text": CLEARLY_NEGATIVE})
+    assert response.status_code == 200
+
+    body = response.json()
+    assert body["label"] == "Negative"
+    assert len(body["tokens"]) > 0
+    assert body["tokens"][0]["token"] == "[CLS]"
+    # Every weight is normalised into [CLS]-relative [0, 1].
+    assert all(0.0 <= t["weight"] <= 1.0 for t in body["tokens"])
+    # At least one non-special token must carry real signal -- an all-zero
+    # response would mean the attention extraction silently broke again.
+    assert max(t["weight"] for t in body["tokens"] if t["token"] not in ("[CLS]", "[SEP]")) > 0
+
+
+def test_explain_attention_empty_text_returns_400(client, bert_available):
+    if not bert_available:
+        pytest.skip("BERT not loaded yet; see test_predict_bert_when_loaded.")
+    response = client.post(ATTENTION_URL, json={"text": "   "})
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_label"),
+    [(CLEARLY_POSITIVE, "Positive"), (CLEARLY_NEGATIVE, "Negative")],
+)
+def test_explain_lime_tfidf_covers_both_labels(client, tfidf_available, text, expected_label):
+    """Regression test for the LIME label-default bug (Challenges and
+    Caveats/08): LimeTextExplainer only computes label (1,) ["Positive"] by
+    default, so a Negative prediction used to raise KeyError(0) here. Running
+    this for BOTH labels is what would have caught that the first time.
+    """
+    if not tfidf_available:
+        pytest.skip("TF-IDF baseline not loaded.")
+
+    response = client.post(LIME_URL, json={"text": text, "model": "tfidf", "num_features": 5})
+    assert response.status_code == 200
+
+    body = response.json()
+    assert body["label"] == expected_label
+    assert body["model_used"] == "tfidf"
+    assert 1 <= len(body["top_features"]) <= 5
+    # Sorted by |weight| descending -- the most decisive word comes first.
+    weights = [abs(f["weight"]) for f in body["top_features"]]
+    assert weights == sorted(weights, reverse=True)
+
+
+def test_explain_lime_single_word_returns_400(client, tfidf_available):
+    """LIME explains a prediction by perturbing words out one at a time --
+    meaningless with nothing left to remove."""
+    if not tfidf_available:
+        pytest.skip("TF-IDF baseline not loaded.")
+    response = client.post(LIME_URL, json={"text": "terrible", "model": "tfidf"})
+    assert response.status_code == 400
+
+
+def test_explain_lime_rejects_both_as_a_model_choice(client):
+    """PRD-contract test, not model-dependent: LIME explains one model at a
+    time, so model="both" must fail validation before any model is touched."""
+    response = client.post(LIME_URL, json={"text": CLEARLY_NEGATIVE, "model": "both"})
+    assert response.status_code == 422
+
+
+def test_explain_lime_bert_when_loaded(client, bert_available):
+    if not bert_available:
+        pytest.skip("BERT not loaded yet; see test_predict_bert_when_loaded.")
+    response = client.post(LIME_URL, json={"text": CLEARLY_NEGATIVE, "model": "bert"})
+    assert response.status_code == 200
+    assert response.json()["model_used"] == "bert"
