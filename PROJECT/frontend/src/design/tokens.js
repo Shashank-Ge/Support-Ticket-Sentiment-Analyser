@@ -1,49 +1,62 @@
 /**
  * Design tokens — the single source of truth for the whole app.
  *
- * Values are PRD section 9.3. This module is imported by BOTH
- * `tailwind.config.js` (so utility classes are generated from it) and by
- * `lib/chartTheme.js` (because Recharts takes literal colour props and cannot
- * read Tailwind classes). Change a value here and it changes everywhere.
+ * "Enterprise Intelligence" palette (Navy / Teal / White, restrained
+ * semantic green/red), per the product redesign brief. This module is
+ * imported by BOTH `tailwind.config.js` (so utility classes are generated
+ * from it) and `lib/chartTheme.js` (Recharts takes literal colour props and
+ * cannot read Tailwind classes). Change a value here and it changes
+ * everywhere — every component below was written to reference these
+ * semantic names (bg-surface, text-ink, bg-brand-primary, …), never a raw
+ * hex code, specifically so a palette change like this one is a one-file edit.
  */
 
 export const colors = {
-  // Brand
-  brandPrimary: '#4F46E5', // PRD: Primary (Indigo)
-  brandHover: '#4338CA',
-  brandSoft: '#6366F1',
+  // Brand. Navy is the primary brand colour (sidebar, brand mark); teal is
+  // used sparingly for primary actions and selected states, per the brief's
+  // explicit colour rules.
+  navy: '#172B4D',
+  navyHover: '#102039',
+  brandPrimary: '#168C83', // Accent Teal — primary actions, active nav, focus rings
+  brandHover: '#126F68',
+  brandSoft: '#1EA69B',
 
-  // Sentiment — reserved semantic status colours.
-  // Note: this green/red pair is mandated by the PRD. It is the classic
-  // red-green CVD pair, so sentiment is NEVER encoded by colour alone —
-  // every use is accompanied by a text label and/or a direct value label.
-  positive: '#10B981', // PRD: Emerald Green
-  negative: '#EF4444', // PRD: Red
+  // Sentiment — reserved semantic status colours, never reused as a chart
+  // series. Restrained tones (not saturated/neon), so a result reads as
+  // "calm and precise" rather than alarming. Sentiment is never colour-only:
+  // every use in this app pairs the colour with a text label.
+  positive: '#25845A',
+  negative: '#C65353',
 
-  // Model-comparison series. Validated as a CVD-safe categorical pair against
-  // the #1E293B card surface (adjacent ΔE 32.2 protan / 29.2 tritan).
-  modelBert: '#6366F1',
-  modelTfidf: '#D97706',
+  // Model-comparison series: distinct from both the brand accent and the
+  // sentiment pair, so "which model answered" is never visually confused
+  // with "was the verdict good or bad".
+  modelBert: '#172B4D', // navy
+  modelTfidf: '#B45309', // muted amber
 
   // Surfaces
-  canvas: '#0F172A', // PRD: Background (Dark Navy)
-  surface: '#1E293B', // PRD: Card Background
-  surfaceRaised: '#243449',
-  surfaceSunken: '#172133',
+  canvas: '#F7F8FA', // page background
+  surface: '#FFFFFF', // card background
+  surfaceRaised: '#F4F6F8', // hover / subtly elevated
+  surfaceSunken: '#EEF1F4', // inputs, recessed wells
 
   // Ink
-  ink: '#F8FAFC', // PRD: Text Primary
-  inkMuted: '#94A3B8', // PRD: Text Secondary
-  inkFaint: '#64748B',
+  ink: '#202939', // primary text
+  inkMuted: '#758195', // secondary text
+  inkFaint: '#9BA5B4',
 
   // Hairlines / grid
-  hairline: 'rgba(248, 250, 252, 0.08)',
-  hairlineStrong: 'rgba(248, 250, 252, 0.16)',
-  grid: 'rgba(248, 250, 252, 0.07)',
+  hairline: '#E5E9EF',
+  hairlineStrong: '#D3D9E1',
+  grid: '#EDF0F4',
 };
 
-export const radius = '0.75rem'; // PRD: Border Radius
-export const shadow = '0 4px 24px rgba(0,0,0,0.3)'; // PRD: Shadow
-export const fontFamily = 'Inter'; // PRD: Font
+export const radius = '0.625rem';
+// Subtle, restrained elevation — enterprise SaaS, not glow/decoration.
+export const shadow = '0 1px 2px rgba(23,43,77,0.06), 0 1px 1px rgba(23,43,77,0.04)';
+export const fontFamily = 'Inter';
+// Technical/numeric metadata (processing time, model identifiers, metric
+// values) uses a monospace face so figures read as precise, measured data.
+export const monoFontFamily = "'JetBrains Mono'";
 
-export default { colors, radius, shadow, fontFamily };
+export default { colors, radius, shadow, fontFamily, monoFontFamily };

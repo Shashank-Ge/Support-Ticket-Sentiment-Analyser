@@ -9,7 +9,7 @@ import { checkHealth } from '../services/api';
 
 const POLL_MS = 20_000;
 
-export default function BackendStatus() {
+export default function BackendStatus({ variant = 'pill' }) {
   const [state, setState] = useState({ status: 'checking', detail: null });
 
   useEffect(() => {
@@ -50,18 +50,33 @@ export default function BackendStatus() {
   const title = [state.detail, state.version ? `v${state.version}` : null]
     .filter(Boolean)
     .join(' · ');
+  const dot = (
+    <span
+      aria-hidden="true"
+      className={`h-1.5 w-1.5 shrink-0 rounded-full ${config.dot} ${
+        state.status === 'checking' ? 'animate-pulse-dot' : ''
+      }`}
+    />
+  );
+
+  if (variant === 'sidebar') {
+    return (
+      <div
+        className="flex items-center gap-2 rounded-token border border-hairline bg-surface-raised px-3 py-2"
+        title={title || undefined}
+      >
+        {dot}
+        <span className={`text-[11px] font-medium ${config.cls}`}>{config.text}</span>
+      </div>
+    );
+  }
 
   return (
     <span
       className="hidden items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1.5 sm:inline-flex"
       title={title || undefined}
     >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 rounded-full ${config.dot} ${
-          state.status === 'checking' ? 'animate-pulse-dot' : ''
-        }`}
-      />
+      {dot}
       <span className={`text-[11px] font-medium ${config.cls}`}>{config.text}</span>
     </span>
   );
