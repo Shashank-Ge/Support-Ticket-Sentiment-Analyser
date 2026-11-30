@@ -1,0 +1,133 @@
+<div align="center">
+
+# Support-Ticket Sentiment Classifier
+
+### Fine-tuned BERT vs. a TF-IDF baseline, serving live sentiment predictions through a FastAPI backend and a React analytics dashboard.
+
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://reactjs.org)
+[![Transformers](https://img.shields.io/badge/%F0%9F%A4%97%20Transformers-5.x-FFD21E?style=flat-square)](https://huggingface.co)
+
+**Track:** Advanced Data Science &nbsp;·&nbsp; **Dataset:** [SST-2](https://huggingface.co/datasets/nyu-mll/glue) (GLUE Benchmark)
+
+</div>
+
+---
+
+## What this is
+
+Customer support teams drown in ticket volume long before they can triage it by
+hand. This project automates the first pass: given a ticket or review's text, it
+predicts whether the sentiment is **Positive** or **Negative**, using two models
+built from scratch for this project and compared head-to-head:
+
+| | Model | Approach |
+|---|---|---|
+| **Primary** | `bert-base-uncased`, fine-tuned | Transformer, pretrained on general English, fine-tuned here on SST-2 |
+| **Baseline** | TF-IDF + Logistic Regression | Classical bag-of-words NLP, the thing BERT has to beat |
+
+Both are served behind one REST API; a React dashboard lets you analyze single
+tickets, bulk-upload a CSV of tickets, watch sentiment trends, and read the formal
+evaluation comparing the two models.
+
+Grounding paper: Devlin et al., *BERT: Pre-training of Deep Bidirectional
+Transformers for Language Understanding*, NAACL 2019.
+
+## Architecture
+
+![architecture diagram](docs/architecture_diagram.svg)
+
+```
+support-ticket-sentiment-analyser/PROJECT/
+├── backend/                  FastAPI + model training (Python)
+│   ├── main.py                App entry point, CORS, startup model loading
+│   ├── routers/                predict.py · batch.py · metrics.py (+ health, auth)
+│   ├── models/                 bert_classifier.py · tfidf_baseline.py
+│   ├── training/               train_bert.py · train_tfidf.py · evaluate.py
+│   ├── data/                   data_loader.py  -- single source of truth for SST-2 access
+│   ├── saved_models/           bert/ (gitignored, ~440MB) · tfidf_pipeline.pkl · metrics_report.json
+│   └── tests/                  pytest suite
+├── frontend/                 React 18 + Vite + Tailwind (JavaScript)
+│   └── src/                    pages/ · components/ · services/api.js
+├── notebooks/                 Exploration notebooks (real, executed outputs)
+├── docs/                      architecture diagram, evaluation report
+└── docker-compose.yml
+```
+
+## Quick start
+
+### Backend
+
+```bash
+cd backend
+python -m venv .venv --system-site-packages   # reuses globally-installed torch/transformers if present
+.venv/Scripts/activate                         # Windows; use `source .venv/bin/activate` on macOS/Linux
+pip install -r requirements.txt
+
+# Train the models (TF-IDF: ~2 min. BERT: ~1 hour on CPU -- see note below)
+python -m training.train_tfidf
+python -m training.train_bert
+
+# Run the API
+uvicorn main:app --reload --port 8000
+```
+Swagger docs: http://localhost:8000/docs
+
+**About BERT training time:** this project trains BERT on a stratified 20,000-row
+subsample for 1 epoch rather than the full 67,349 rows for 3 epochs, specifically to
+fit a hard same-night deadline on CPU-only hardware (no usable local GPU — see
+[`Challenges and Caveats/02`](../Challenges%20and%20Caveats/02-no-usable-gpu-cpu-training.md)
+and [`/53`](../Challenges%20and%20Caveats/53-training-data-subsampled-for-cpu-time-budget.md)).
+The full configuration is documented and easy to restore (bump `TRAIN_SUBSAMPLE_SIZE`
+and `EPOCHS` back up in `training/train_bert.py`); on a free Colab GPU the full run
+takes roughly 15–20 minutes.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+App: http://localhost:3000
+
+### Or both at once, via Docker
+
+```bash
+docker compose up --build
+```
+
+## API contract
+
+Base URL: `http://localhost:8000/api/v1`
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/predict` | POST | Single-text sentiment prediction |
+| `/batch` | POST | Up to 100 texts at once |
+| `/metrics` | GET | BERT vs TF-IDF evaluation comparison |
+| `/health` | GET | Model-loaded status check |
+| `/auth/login` | POST | Demo JWT login (`admin` / `password123`) |
+
+Full request/response schemas: see the PRD (section 11) or the live Swagger UI at
+`/docs` once the backend is running.
+
+## Evaluation results
+
+See [`docs/evaluation_report.md`](docs/evaluation_report.md) for the full
+methodology and comparison table, generated from the actual metrics produced by
+`training/train_tfidf.py` and `training/train_bert.py` — not hand-typed numbers.
+
+## Known limitations
+
+This project is transparent about where it falls short of the PRD's original
+spec and why, and about the sentiment model's real-world blind spots (training
+on movie reviews, deploying for support tickets). Full writeups:
+[`Challenges and Caveats/`](../Challenges%20and%20Caveats/) at the repo root.
+
+## Tech stack
+
+**Backend:** Python 3.13, FastAPI, Uvicorn, PyTorch, HuggingFace Transformers &
+Datasets, scikit-learn, Pydantic, python-jose (JWT), pytest + httpx.
+**Frontend:** React 18, Vite, React Router v6, Tailwind CSS, Recharts, Axios.
