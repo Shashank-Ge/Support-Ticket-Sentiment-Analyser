@@ -57,7 +57,10 @@ from backend.data.data_loader import (
 MODEL_NAME = "bert-base-uncased"
 MAX_LENGTH = 64            # see deviation note 1 above
 BATCH_SIZE = 32
-EPOCHS = 2                 # see deviation note 3 above (PRD specifies 3)
+EPOCHS = 1                 # see deviation note 3 above (PRD specifies 3).
+                            # Cut from 2 to 1 after the project deadline moved
+                            # up to 5am mid-run (was heading for ~2h at 2
+                            # epochs) -- see Challenges and Caveats/04.
 LEARNING_RATE = 2e-5
 WEIGHT_DECAY = 0.01
 WARMUP_RATIO = 0.10
