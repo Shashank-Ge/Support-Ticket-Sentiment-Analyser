@@ -36,9 +36,9 @@ _METRIC_ROWS = [
     ("recall", "Recall"),
 ]
 
-# PRD section 11 success criteria, used to mark each metric met / not met.
+# PRD section 12.1 success criteria, used to mark each metric met / not met.
 _PRD_TARGETS = {
-    "bert": {"accuracy": 0.90, "f1_score": 0.90, "precision": 0.89, "recall": 0.89},
+    "bert": {"accuracy": 0.91, "f1_score": 0.91, "precision": 0.90, "recall": 0.90},
     "tfidf_baseline": {"accuracy": 0.83, "f1_score": 0.83, "precision": 0.82, "recall": 0.82},
 }
 

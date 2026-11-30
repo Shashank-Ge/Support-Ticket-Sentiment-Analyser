@@ -1,22 +1,20 @@
 # Evaluation Report: Fine-tuned BERT vs. TF-IDF Baseline
 
 **Project:** Support-Ticket Sentiment Classifier  
-**Generated:** 2026-12-01 00:02 by `backend/training/evaluate.py`  
+**Generated:** 2026-12-01 00:55 by `backend/training/evaluate.py`  
 **Evaluation set:** GLUE SST-2 validation split, 872 examples  
 **Task:** binary sentiment classification (Negative = 0, Positive = 1)
 
 > This file is generated. Do not edit it by hand -- change the training scripts and re-run `python -m backend.training.evaluate`.
 
-> **BERT results pending.** Fine-tuning had not finished when this report was generated, so the BERT column below is incomplete. Re-run `python -m backend.training.evaluate` once `backend/training/train_bert.py` has written its metrics.
-
 ## Results
 
 | Metric | TF-IDF + LogReg (baseline) | Fine-tuned BERT | Improvement |
 |---|---|---|---|
-| Accuracy | 81.65% | _pending_ | _pending_ |
-| F1 score | 82.57% | _pending_ | _pending_ |
-| Precision | 79.96% | _pending_ | _pending_ |
-| Recall | 85.36% | _pending_ | _pending_ |
+| Accuracy | 81.65% | 91.63% | +9.98% |
+| F1 score | 82.57% | 91.81% | +9.24% |
+| Precision | 79.96% | 91.50% | +11.54% |
+| Recall | 85.36% | 92.12% | +6.76% |
 
 Improvement is in **percentage points** (BERT minus baseline), not relative change.
 
@@ -24,10 +22,10 @@ Improvement is in **percentage points** (BERT minus baseline), not relative chan
 
 | Metric | Baseline (measured / target) | BERT (measured / target) |
 |---|---|---|
-| Accuracy | 81.65% — target >= 83% (**not met**) | _pending_ — target >= 90% (pending) |
-| F1 score | 82.57% — target >= 83% (**not met**) | _pending_ — target >= 90% (pending) |
-| Precision | 79.96% — target >= 82% (**not met**) | _pending_ — target >= 89% (pending) |
-| Recall | 85.36% — target >= 82% (met) | _pending_ — target >= 89% (pending) |
+| Accuracy | 81.65% — target >= 83% (**not met**) | 91.63% — target >= 91% (met) |
+| F1 score | 82.57% — target >= 83% (**not met**) | 91.81% — target >= 91% (met) |
+| Precision | 79.96% — target >= 82% (**not met**) | 91.50% — target >= 90% (met) |
+| Recall | 85.36% — target >= 82% (met) | 92.12% — target >= 90% (met) |
 
 ## Methodology
 
@@ -44,6 +42,14 @@ GLUE's `test` split is deliberately not used: its labels are all withheld (every
 - Preprocessing: lowercase, strip punctuation and special characters. No stemming and no stopword removal -- stopwords ("not", "no", "but") carry real sentiment signal.
 - `LogisticRegression(C=1.0, solver='lbfgs', max_iter=1000)`.
 - Learned vocabulary: 10,000 terms.
+
+### Fine-tuned BERT
+
+- Base model: `bert-base-uncased` (110M parameters).
+- `AdamW`, learning rate 2e-05, weight decay 0.01, 10% linear warmup.
+- Batch size 32, max sequence length 64, 1 epoch(s).
+- Trained on **20,000** examples on **cpu**.
+- Total training time: 71.9 minutes.
 
 ## Honest caveats
 
