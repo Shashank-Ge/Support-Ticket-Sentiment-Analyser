@@ -1,0 +1,52 @@
+# Backend dependencies for the Support-Ticket Sentiment Classifier.
+#
+# These versions are EXACT pins taken from `pip freeze` in the virtualenv the
+# project was actually built and tested against -- not the PRD's suggested
+# versions, which are older minimums. Pinning what was tested is the whole
+# point: the project's first blocker was a library whose API had changed under
+# a tutorial written months earlier (see
+# Challenges and Caveats/01-glue-dataset-shorthand-broken.md).
+#
+# Install with:
+#   python -m pip install -r requirements.txt
+#
+# NOTE ON TORCH: the pin below is the CPU-only build, which is what this
+# project trained and runs on (no usable GPU -- see Challenges and Caveats/02).
+# On a CUDA machine, install torch from PyTorch's own index FIRST, then run
+# this file, so pip does not replace the GPU build with the CPU wheel:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu121
+
+# --- Deep learning / NLP ---
+torch==2.11.0
+transformers==5.16.1
+tokenizers==0.23.2
+safetensors==0.8.0
+datasets==5.0.1
+accelerate==1.16.0
+evaluate==0.4.6
+
+# --- Classical ML (the TF-IDF baseline) ---
+scikit-learn==1.8.0
+scipy==1.15.3
+numpy==2.1.3
+pandas==2.2.3
+joblib==1.5.3
+
+# --- API ---
+fastapi==0.115.5
+uvicorn==0.32.1
+starlette==0.41.3
+pydantic==2.13.4
+python-multipart==0.0.26
+python-dotenv==1.2.2
+
+# --- Demo JWT auth (PRD "good-to-have") ---
+python-jose==3.5.0
+cryptography==47.0.0
+
+# --- Testing ---
+pytest==8.3.4
+httpx==0.28.1
+
+# --- Model explainability (notebook use; not imported by the API) ---
+lime==0.2.0.1

@@ -1,0 +1,76 @@
+"""Application settings, read once from the environment at import time.
+
+Everything configurable lives here so that no other module calls `os.getenv`.
+That keeps the list of environment variables discoverable (it is exactly the
+set of names in this file, which is what `.env.example` documents) instead of
+scattered across routers.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# PROJECT/backend/
+BACKEND_DIR = Path(__file__).resolve().parent
+SAVED_MODELS_DIR = BACKEND_DIR / "saved_models"
+
+METRICS_REPORT_PATH = SAVED_MODELS_DIR / "metrics_report.json"
+PREDICTION_LOG_PATH = SAVED_MODELS_DIR / "prediction_logs.jsonl"
+
+# Loads backend/.env if present. `override=False` means a real environment
+# variable always beats the file, which is what you want in Docker where
+# config arrives via `-e` flags rather than a mounted file.
+load_dotenv(BACKEND_DIR / ".env", override=False)
+
+API_VERSION = "1.0.0"
+API_PREFIX = "/api/v1"
+
+# ---------------------------------------------------------------------------
+# CORS -- the React dev server's origins (PRD section 7.3)
+# ---------------------------------------------------------------------------
+# Both spellings of localhost are listed because browsers treat them as
+# distinct origins: a page served from 127.0.0.1:3000 would be blocked by a
+# policy that only allows localhost:3000.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if origin.strip()
+]
+
+# ---------------------------------------------------------------------------
+# Request limits (PRD section 7.3)
+# ---------------------------------------------------------------------------
+MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", "100"))
+MAX_TEXT_LENGTH = int(os.getenv("MAX_TEXT_LENGTH", "5000"))
+
+# Rate limit: 100 requests per 60 seconds per client IP -> HTTP 429.
+RATE_LIMIT_REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", "100"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+
+# ---------------------------------------------------------------------------
+# Demo authentication (PRD "good-to-have" G-series)
+# ---------------------------------------------------------------------------
+# A single hardcoded demo user is a deliberate scope decision: the PRD asks for
+# a working login demo, not user management, so there is no database, no
+# registration and no password hashing table. The credentials below are the
+# PRD's own example values and are NOT secret -- they are presentation
+# credentials for a college project, which is why they can sit in source.
+DEMO_USERNAME = os.getenv("DEMO_USERNAME", "admin")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "password123")
+
+# The signing key DOES matter, hence the env var. The fallback exists only so
+# that `uvicorn backend.main:app` works on a fresh clone with no .env; main.py
+# logs a warning when the fallback is in use so it cannot slip into a real
+# deployment unnoticed.
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+JWT_SECRET_IS_DEFAULT = not JWT_SECRET_KEY
+if JWT_SECRET_IS_DEFAULT:
+    JWT_SECRET_KEY = "insecure-development-only-key-change-me"
+
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
