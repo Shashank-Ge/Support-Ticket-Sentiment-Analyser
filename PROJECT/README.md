@@ -42,16 +42,21 @@ Transformers for Language Understanding*, NAACL 2019.
 support-ticket-sentiment-analyser/PROJECT/
 ├── backend/                  FastAPI + model training (Python)
 │   ├── main.py                App entry point, CORS, startup model loading
-│   ├── routers/                predict.py · batch.py · metrics.py (+ health, auth)
-│   ├── models/                 bert_classifier.py · tfidf_baseline.py
-│   ├── training/               train_bert.py · train_tfidf.py · evaluate.py
+│   ├── routers/                predict.py · batch.py · metrics.py · explain.py (+ health, auth)
+│   ├── models/                 bert_classifier.py (local PyTorch) · bert_onnx_classifier.py
+│   │                            (quantized ONNX, the Render deploy path) · bert_remote.py
+│   │                            (legacy HF Space proxy) · tfidf_baseline.py
+│   ├── training/               train_bert.py · train_tfidf.py · evaluate.py ·
+│   │                            export_onnx.py · push_onnx_to_hub.py
 │   ├── data/                   data_loader.py  -- single source of truth for SST-2 access
-│   ├── saved_models/           bert/ (gitignored, ~440MB) · tfidf_pipeline.pkl · metrics_report.json
+│   ├── labels.py               LABEL_NAMES / label_to_name, dependency-free (serving path)
+│   ├── saved_models/           bert/ (gitignored, ~440MB) · bert_onnx/ (gitignored, ~105MB) ·
+│   │                            tfidf_pipeline.pkl · metrics_report.json
 │   └── tests/                  pytest suite
-├── frontend/                 React 18 + Vite + Tailwind (JavaScript)
+├── frontend/                 React 18 + Vite + Tailwind + framer-motion (JavaScript)
 │   └── src/                    pages/ · components/ · services/api.js
-├── hf_space/                 Standalone FastAPI app: BERT inference on a free
-│                              Hugging Face Space (see Deployment below)
+├── hf_space/                 Legacy: standalone FastAPI app for a paid Hugging Face
+│                              Space, superseded by the in-process ONNX path (see Deployment)
 ├── notebooks/                 Exploration notebooks (real, executed outputs)
 ├── docs/                      architecture diagram, evaluation report
 ├── start.sh                   one command: launches backend + frontend together
@@ -179,6 +184,11 @@ on movie reviews, deploying for support tickets). Full writeups:
 
 ## Tech stack
 
-**Backend:** Python 3.13, FastAPI, Uvicorn, PyTorch, HuggingFace Transformers &
-Datasets, scikit-learn, Pydantic, python-jose (JWT), pytest + httpx.
-**Frontend:** React 18, Vite, React Router v6, Tailwind CSS, Recharts, Axios.
+**Backend (local/training):** Python 3.13, FastAPI, Uvicorn, PyTorch, HuggingFace
+Transformers & Datasets, scikit-learn, LIME, Pydantic, python-jose (JWT), pytest + httpx.
+**Backend (deployed, Render):** the same FastAPI app, minus torch/transformers —
+BERT inference runs via a quantized **ONNX** export served by `onnxruntime` +
+`tokenizers`, which is what fits the whole app in a free 512MB host (see
+[`Challenges and Caveats/62`](../Challenges%20and%20Caveats/62-hf-spaces-pricing-change-onnx-fix.md)).
+**Frontend:** React 18, Vite, React Router v6, Tailwind CSS, framer-motion, Recharts,
+Axios, cmdk (command palette), sonner (toasts).

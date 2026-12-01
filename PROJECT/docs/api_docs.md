@@ -69,6 +69,36 @@ BERT vs TF-IDF evaluation comparison, read live from `metrics_report.json`.
 ### `POST /auth/login`
 Demo JWT auth. `{ "username": "admin", "password": "password123" }` → `{ "access_token": "...", "token_type": "bearer" }`.
 
+### `POST /explain/attention`
+Stretch goal S1. BERT-only (TF-IDF has no attention mechanism) — which input
+tokens BERT's final layer attended to when forming its decision.
+```json
+// Request
+{ "text": "This product is terrible" }
+
+// Response
+{ "text": "...", "label": "Negative", "label_id": 0, "confidence": 0.97,
+  "tokens": [ { "token": "[CLS]", "weight": 0.0 }, { "token": "this", "weight": 0.18 },
+              { "token": "terrible", "weight": 1.0 }, { "token": "[SEP]", "weight": 0.05 } ] }
+```
+`weight` is normalised so the max token is 1.0. A heuristic, not proof of causal
+importance — see `backend/explain.py`'s module docstring.
+
+### `POST /explain/lime`
+Stretch goal S2. Works for either model — perturbs the input and fits a local
+interpretable model to see how the prediction actually moves.
+```json
+// Request
+{ "text": "This product is terrible", "model": "bert", "num_features": 6 }
+
+// Response
+{ "text": "...", "label": "Negative", "label_id": 0, "confidence": 0.97, "model_used": "bert",
+  "top_features": [ { "word": "terrible", "weight": 0.42 }, { "word": "product", "weight": -0.03 } ] }
+```
+`weight > 0` pushed the prediction toward the predicted label; `weight < 0` pushed
+away from it. Noticeably slower than `/predict` — it reruns inference ~200 times
+per explanation (`num_samples` in `backend/explain.py`).
+
 ## Error codes
 
 | Code | Scenario |
