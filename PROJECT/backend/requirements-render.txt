@@ -1,0 +1,45 @@
+# Slim dependency set for deploying the backend to Render (or any thin-RAM
+# host) WITHOUT running BERT in this process. See backend/models/
+# bert_remote.py and Challenges and Caveats/58: BERT inference is proxied to
+# a free Hugging Face Space instead. This file deliberately omits torch,
+# transformers, tokenizers, safetensors, accelerate and evaluate -- they are
+# only needed to run or train BERT directly, which this deployment does not
+# do. Everything else is an exact copy of requirements.txt's pins, so the
+# TF-IDF baseline, auth, and LIME-on-TF-IDF behave identically.
+#
+# Local development should keep using requirements.txt (the full set), which
+# is what lets BERTClassifier load BERT directly when BERT_SPACE_URL is not
+# set. Install with:
+#   pip install -r requirements-render.txt
+
+# --- NLP / data (label mapping + dataset metadata only; no model code) ---
+datasets==5.0.1
+
+# --- Classical ML (the TF-IDF baseline, always run locally) ---
+scikit-learn==1.8.0
+scipy==1.15.3
+numpy==2.1.3
+pandas==2.2.3
+joblib==1.5.3
+
+# --- API ---
+fastapi==0.115.5
+uvicorn==0.32.1
+starlette==0.41.3
+pydantic==2.13.4
+python-multipart==0.0.26
+python-dotenv==1.2.2
+httpx==0.28.1
+
+# --- Demo JWT auth (PRD "good-to-have") ---
+python-jose==3.5.0
+cryptography==47.0.0
+
+# --- Model explainability: LIME only needs predict_proba, so it runs here
+# even though BERT itself runs on the remote Space (see backend/explain.py).
+# Works against BERT too -- predict_proba on a BERTRemoteClassifier just
+# makes one HTTP call per explanation. ---
+lime==0.2.0.1
+
+# --- Testing (harmless to keep; Render does not run these at deploy time) ---
+pytest==8.3.4

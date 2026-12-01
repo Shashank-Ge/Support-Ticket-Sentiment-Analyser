@@ -50,6 +50,8 @@ support-ticket-sentiment-analyser/PROJECT/
 │   └── tests/                  pytest suite
 ├── frontend/                 React 18 + Vite + Tailwind (JavaScript)
 │   └── src/                    pages/ · components/ · services/api.js
+├── hf_space/                 Standalone FastAPI app: BERT inference on a free
+│                              Hugging Face Space (see Deployment below)
 ├── notebooks/                 Exploration notebooks (real, executed outputs)
 ├── docs/                      architecture diagram, evaluation report
 ├── start.sh                   one command: launches backend + frontend together
@@ -151,6 +153,14 @@ specifies (see the caveats below for why). See
 [`docs/evaluation_report.md`](docs/evaluation_report.md) for the full methodology,
 generated — not hand-typed — from the real metrics produced by
 `training/train_tfidf.py` and `training/train_bert.py`.
+
+## Deployment
+
+Three free services, no billing anywhere: **Vercel** (frontend), **Render**
+(FastAPI backend — TF-IDF, auth, rate limiting), and a **Hugging Face
+Space** (runs BERT itself; Render's free 512MB RAM can't hold it — see
+[`Challenges and Caveats/58`](../Challenges%20and%20Caveats/58-render-free-tier-ram-cant-hold-bert.md)).
+Full step-by-step walkthrough: [`docs/deployment.md`](docs/deployment.md).
 
 ## Known limitations
 

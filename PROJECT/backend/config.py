@@ -85,4 +85,30 @@ JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
 # saved_models/bert/ directory -- see backend/training/push_to_hub.py for the
 # upload side, and Caveat 56 for the full reasoning. Local development is
 # unaffected: an existing local directory is always preferred when present.
+#
+# In the deployed system this variable is read by the Hugging Face Space
+# (hf_space/app.py), not by Render -- see BERT_SPACE_URL below. It still
+# matters here too, for anyone running the full backend (with torch
+# installed) somewhere other than Render without the Space in front of it.
 BERT_HF_REPO_ID = os.getenv("BERT_HF_REPO_ID", "")
+
+# ---------------------------------------------------------------------------
+# BERT remote inference (Hugging Face Space) -- the actual Render deploy path
+# ---------------------------------------------------------------------------
+# When set, BERT inference is proxied over HTTP to a Hugging Face Space
+# instead of being loaded in this process (see backend/models/bert_remote.py
+# and hf_space/app.py). This exists because Render's free tier is 512MB RAM,
+# which cannot safely hold BERT's ~440MB of weights alongside the rest of
+# the API -- see Challenges and Caveats/58. Leave unset for local
+# development; BERTClassifier (above) loads the model directly there.
+BERT_SPACE_URL = os.getenv("BERT_SPACE_URL", "").rstrip("/")
+
+# Shared secret sent as the `X-API-Key` header on every call to the Space.
+# Must match that Space's own SPACE_API_KEY setting.
+BERT_SPACE_API_KEY = os.getenv("BERT_SPACE_API_KEY", "")
+
+# Generous on purpose: Hugging Face Spaces' free tier sleeps after
+# inactivity (like Render's own free tier) and can take 20-60s to wake on
+# the next request. A short timeout would turn a slow-but-working cold start
+# into a spurious failure.
+BERT_SPACE_TIMEOUT_SECONDS = float(os.getenv("BERT_SPACE_TIMEOUT_SECONDS", "60"))

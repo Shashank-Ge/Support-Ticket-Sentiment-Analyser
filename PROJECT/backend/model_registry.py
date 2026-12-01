@@ -52,7 +52,42 @@ class ModelRegistry:
             logger.warning("TF-IDF baseline NOT loaded: %s", exc)
 
     def _load_bert(self) -> None:
-        from backend.models.bert_classifier import BERTClassifier
+        from backend.config import BERT_SPACE_API_KEY, BERT_SPACE_TIMEOUT_SECONDS, BERT_SPACE_URL
+
+        if BERT_SPACE_URL:
+            # Production path (Render): BERT runs on a Hugging Face Space,
+            # not here -- see backend/models/bert_remote.py. No torch or
+            # transformers import happens on this path, which is what lets
+            # Render's backend skip installing them entirely.
+            from backend.models.bert_remote import BERTRemoteClassifier
+
+            try:
+                self.bert = BERTRemoteClassifier(
+                    base_url=BERT_SPACE_URL,
+                    api_key=BERT_SPACE_API_KEY,
+                    timeout=BERT_SPACE_TIMEOUT_SECONDS,
+                )
+                logger.info("BERT configured as a remote proxy to %s", BERT_SPACE_URL)
+            except ModelNotLoadedError as exc:
+                self.load_errors["bert"] = str(exc)
+                logger.warning("BERT remote proxy NOT configured: %s", exc)
+            return
+
+        # Local path (development, or any host that runs the full model
+        # in-process): requires torch/transformers to actually be installed.
+        try:
+            from backend.models.bert_classifier import BERTClassifier
+        except ImportError as exc:
+            self.load_errors["bert"] = (
+                f"torch/transformers are not installed, and BERT_SPACE_URL is "
+                f"not set, so there is no way to serve BERT: {exc}"
+            )
+            logger.warning(
+                "BERT NOT loaded (the API will serve TF-IDF and return 503 for "
+                "BERT requests): %s",
+                self.load_errors["bert"],
+            )
+            return
 
         try:
             self.bert = BERTClassifier()

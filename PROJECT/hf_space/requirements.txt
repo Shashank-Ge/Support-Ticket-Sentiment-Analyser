@@ -1,0 +1,15 @@
+# Dependencies for the BERT inference Space.
+#
+# torch is installed separately in the Dockerfile from PyTorch's CPU-only
+# index -- the default PyPI wheel bundles ~2.5GB of CUDA libraries that are
+# dead weight here, the same reasoning as backend/Dockerfile.
+#
+# Versions match PROJECT/backend/requirements.txt exactly, so the model
+# behaves identically wherever it runs.
+transformers==5.16.1
+tokenizers==0.23.2
+safetensors==0.8.0
+fastapi==0.115.5
+uvicorn==0.32.1
+pydantic==2.13.4
+numpy==2.1.3

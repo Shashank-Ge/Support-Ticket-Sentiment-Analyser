@@ -9,11 +9,15 @@
 # below runs with PROJECT/backend as the working directory, even though this
 # file itself lives one level above PROJECT/.
 #
-# Before the backend can serve real BERT predictions here, push the model to
-# Hugging Face Hub once (python -m backend.training.push_to_hub <repo-id> --
-# see backend/training/push_to_hub.py) and set BERT_HF_REPO_ID below to that
-# repo id. The git repo itself cannot hold the ~418MB weights (GitHub's
-# 100MB per-file limit) -- see Challenges and Caveats/56.
+# This backend does NOT run BERT itself. Render's free plan is 512MB RAM,
+# which cannot safely hold BERT's ~440MB of weights alongside the rest of
+# the API (see Challenges and Caveats/58) -- so BERT inference is proxied to
+# a free Hugging Face Space instead (backend/models/bert_remote.py,
+# hf_space/app.py), and requirements-render.txt deliberately excludes
+# torch/transformers. Before this is useful, in order:
+#   1. python -m backend.training.push_to_hub <model-repo-id>
+#   2. python -m hf_space.deploy_space <space-repo-id>
+#   3. set BERT_SPACE_URL / BERT_SPACE_API_KEY below (see docs/deployment.md)
 
 services:
   - type: web
@@ -21,14 +25,16 @@ services:
     runtime: python
     plan: free
     rootDir: PROJECT/backend
-    buildCommand: "pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 && pip install -r requirements.txt"
+    buildCommand: "pip install -r requirements-render.txt"
     startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"
     healthCheckPath: /api/v1/health
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
-      - key: BERT_HF_REPO_ID
-        sync: false  # set in the Render dashboard after running push_to_hub.py
+      - key: BERT_SPACE_URL
+        sync: false  # e.g. https://yourname-support-ticket-bert-space.hf.space
+      - key: BERT_SPACE_API_KEY
+        sync: false  # must match the Space's own SPACE_API_KEY secret
       - key: JWT_SECRET_KEY
         generateValue: true  # Render mints a real random secret, never this file
       - key: ALLOWED_ORIGINS
