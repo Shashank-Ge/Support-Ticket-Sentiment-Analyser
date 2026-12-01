@@ -29,7 +29,7 @@ import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
-from backend.data.data_loader import label_to_name
+from backend.labels import label_to_name
 from backend.models.errors import InferenceError, InvalidInputError, ModelNotLoadedError
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "saved_models" / "bert_onnx"
@@ -107,10 +107,29 @@ class BERTOnnxClassifier:
             # silent fallback is never a surprise.
             session_options = ort.SessionOptions()
             session_options.intra_op_num_threads = 1
+            # The CPU arena allocator's default growth strategy rounds each
+            # new allocation up to the next power of two and keeps the chunks
+            # around for reuse -- a sensible trade for a high-QPS service with
+            # RAM to spare, and the wrong one on Render's free 512MB ceiling,
+            # where measured RSS landed at ~449MB (88% of the limit) with it
+            # on. kSameAsRequested allocates exactly what's asked for instead
+            # of pre-growing the pool, trading a little speed for headroom
+            # that matters more here. See Caveat 63.
+            session_options.add_session_config_entry(
+                "session.use_env_allocators", "0"
+            )
+            session_options.add_session_config_entry(
+                "memory.enable_memory_arena_shrinkage", "cpu:0"
+            )
             self._session = ort.InferenceSession(
                 str(weights_path),
                 sess_options=session_options,
-                providers=["CPUExecutionProvider"],
+                providers=[
+                    (
+                        "CPUExecutionProvider",
+                        {"arena_extend_strategy": "kSameAsRequested"},
+                    )
+                ],
             )
             self._tokenizer = Tokenizer.from_file(str(tokenizer_path))
         except Exception as exc:  # noqa: BLE001

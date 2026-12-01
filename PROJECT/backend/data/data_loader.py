@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from datasets import load_dataset
 
+from backend.labels import LABEL_NAMES, label_to_name  # noqa: F401 -- re-exported
+
 # ---------------------------------------------------------------------------
 # Constants -- every magic value in this project's data layer, in one place.
 # ---------------------------------------------------------------------------
@@ -24,10 +26,11 @@ DATASET_REPO = "nyu-mll/glue"
 # Which of GLUE's nine tasks we want.
 DATASET_CONFIG = "sst2"
 
-# Maps a numeric model output to a human-readable word.
-# This ordering is defined by the dataset -- ClassLabel(names=['negative',
-# 'positive']) -- and must never be guessed.
-LABEL_NAMES = ["Negative", "Positive"]
+# LABEL_NAMES and label_to_name live in backend/labels.py (re-exported above,
+# so every existing `from backend.data.data_loader import LABEL_NAMES` import
+# still works): that module has zero heavy dependencies, which matters
+# because the live inference path needs the label mapping but must NOT pull
+# in `datasets` (and pyarrow) just to get it -- see Caveat 63.
 
 # The split every metric in this project is reported on. GLUE's `test` split
 # has all labels set to -1 ("withheld"), so it cannot be scored locally.
@@ -73,16 +76,6 @@ def get_train_texts_and_labels() -> tuple[list[str], list[int]]:
 def get_validation_texts_and_labels() -> tuple[list[str], list[int]]:
     """The 872-row validation (a.k.a. "dev") split -- our evaluation set."""
     return get_split_texts_and_labels(EVAL_SPLIT)
-
-
-def label_to_name(label_id: int) -> str:
-    """Convert a numeric prediction (0 or 1) into "Negative" or "Positive".
-
-    Lives here so the mapping exists in exactly ONE place: the API returns both
-    forms ("label": "Negative", "label_id": 0) and if they ever disagree the
-    bug is invisible and miserable to track down.
-    """
-    return LABEL_NAMES[label_id]
 
 
 def dataset_stats() -> dict:

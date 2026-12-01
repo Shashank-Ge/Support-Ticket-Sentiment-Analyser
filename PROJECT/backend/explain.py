@@ -25,7 +25,7 @@ from __future__ import annotations
 import numpy as np
 from lime.lime_text import LimeTextExplainer
 
-from backend.data.data_loader import LABEL_NAMES
+from backend.labels import LABEL_NAMES
 from backend.models.errors import InvalidInputError
 
 # Fixed class order matching label_to_name: index 0 = Negative, 1 = Positive.

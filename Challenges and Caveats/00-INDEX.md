@@ -40,6 +40,7 @@ Each entry follows the same four-part shape:
 | 60 | A more rigorous TF-IDF re-investigation (5-fold CV, 5 architectures) confirms caveat 54 instead of overturning it | Low |
 | 61 | "Obsidian" frontend redesign v2 — validated dark palette, motion, command palette, route code-splitting | Informational |
 | 62 | Hugging Face made free CPU Spaces PRO-only; fixed by quantizing BERT to ONNX instead of hunting for another host | Medium |
+| 63 | ONNX deploy worked but sat at 88% of Render's free RAM; trimmed an unneeded `datasets` import + tuned the ONNX memory arena | Low |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*

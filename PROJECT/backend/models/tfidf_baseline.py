@@ -13,7 +13,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from backend.data.data_loader import label_to_name
+from backend.labels import label_to_name
 from backend.models.errors import InferenceError, InvalidInputError, ModelNotLoadedError
 
 # Imported for its side effect on unpickling, not to be called here. The

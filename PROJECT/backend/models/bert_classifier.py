@@ -21,7 +21,7 @@ import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from backend.config import BERT_HF_REPO_ID
-from backend.data.data_loader import label_to_name
+from backend.labels import label_to_name
 from backend.models.errors import InferenceError, InvalidInputError, ModelNotLoadedError
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "saved_models" / "bert"
