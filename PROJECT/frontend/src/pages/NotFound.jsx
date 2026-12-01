@@ -1,10 +1,15 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Compass, Home } from 'lucide-react';
 import { Card, EmptyState } from '../components/ui';
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-lg py-12">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mx-auto max-w-lg py-12"
+    >
       <Card>
         <EmptyState
           icon={Compass}
@@ -18,6 +23,6 @@ export default function NotFound() {
           }
         />
       </Card>
-    </div>
+    </motion.div>
   );
 }

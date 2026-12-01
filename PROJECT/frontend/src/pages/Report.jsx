@@ -6,6 +6,7 @@
  * the page renders the PRD reference values behind a visible badge rather than
  * passing them off as measured results.
  */
+import { motion } from 'framer-motion';
 import { BarChart3, BookOpen, Hourglass, RefreshCw, Table2, TrendingUp } from 'lucide-react';
 import MetricsGroupedBar from '../components/charts/MetricsGroupedBar';
 import {
@@ -18,6 +19,7 @@ import {
   StatTile,
 } from '../components/ui';
 import useMetrics, { deltaFor } from '../hooks/useMetrics';
+import { staggerContainer, staggerItem } from '../lib/motion';
 import { METRIC_ROWS } from '../lib/referenceMetrics';
 import { metricNumber } from '../lib/format';
 
@@ -84,43 +86,56 @@ export default function Report() {
       ) : null}
 
       {/* ---- Headline deltas ---- */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <motion.div
+        variants={staggerContainer}
+        initial="initial"
+        animate="animate"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[116px]" />)
         ) : (
           <>
-            <StatTile
-              label="BERT accuracy"
-              value={metricNumber(bert?.accuracy)}
-              unit="%"
-              accent="brand"
-              hint={evaluationSet}
-            />
-            <StatTile
-              label="TF-IDF accuracy"
-              value={metricNumber(tfidf?.accuracy)}
-              unit="%"
-              hint="Linear baseline"
-            />
-            <StatTile
-              label="Accuracy gain"
-              value={accuracyDelta != null ? `+${accuracyDelta}` : '—'}
-              unit={accuracyDelta != null ? '%' : ''}
-              accent="positive"
-              icon={TrendingUp}
-              hint="BERT over baseline"
-            />
-            <StatTile
-              label="F1 gain"
-              value={f1Delta != null ? `+${f1Delta}` : '—'}
-              unit={f1Delta != null ? '%' : ''}
-              accent="positive"
-              icon={TrendingUp}
-              hint="BERT over baseline"
-            />
+            <motion.div variants={staggerItem}>
+              <StatTile
+                label="BERT accuracy"
+                value={metricNumber(bert?.accuracy)}
+                unit="%"
+                accent="brand"
+                hint={evaluationSet}
+              />
+            </motion.div>
+            <motion.div variants={staggerItem}>
+              <StatTile
+                label="TF-IDF accuracy"
+                value={metricNumber(tfidf?.accuracy)}
+                unit="%"
+                hint="Linear baseline"
+              />
+            </motion.div>
+            <motion.div variants={staggerItem}>
+              <StatTile
+                label="Accuracy gain"
+                value={accuracyDelta != null ? `+${accuracyDelta}` : '—'}
+                unit={accuracyDelta != null ? '%' : ''}
+                accent="positive"
+                icon={TrendingUp}
+                hint="BERT over baseline"
+              />
+            </motion.div>
+            <motion.div variants={staggerItem}>
+              <StatTile
+                label="F1 gain"
+                value={f1Delta != null ? `+${f1Delta}` : '—'}
+                unit={f1Delta != null ? '%' : ''}
+                accent="positive"
+                icon={TrendingUp}
+                hint="BERT over baseline"
+              />
+            </motion.div>
           </>
         )}
-      </div>
+      </motion.div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* ---- Metrics table ---- */}

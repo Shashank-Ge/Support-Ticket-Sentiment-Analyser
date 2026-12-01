@@ -44,7 +44,7 @@ export default function BackendStatus() {
     checking: { dot: 'bg-ink-faint', text: 'Checking…', cls: 'text-ink-muted' },
     online: { dot: 'bg-sentiment-positive', text: 'API online', cls: 'text-ink-muted' },
     degraded: { dot: 'bg-model-tfidf', text: 'Degraded', cls: 'text-model-tfidf' },
-    offline: { dot: 'bg-sentiment-negative', text: 'API offline', cls: 'text-sentiment-negative' },
+    offline: { dot: 'bg-sentiment-negative', text: 'API offline', cls: 'text-sentiment-negative-bright' },
   }[state.status];
 
   const title = [state.detail, state.version ? `v${state.version}` : null]

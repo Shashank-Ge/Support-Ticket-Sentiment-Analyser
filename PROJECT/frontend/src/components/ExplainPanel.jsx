@@ -12,8 +12,10 @@
  * measure genuinely different things.
  */
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Brain, ChevronDown, Sparkles } from 'lucide-react';
 import { Spinner } from './ui';
+import { EASE } from '../lib/motion';
 import { explainAttention, explainLime } from '../services/api';
 
 const TABS = [
@@ -76,36 +78,46 @@ export default function ExplainPanel({ text, label, modelUsed }) {
         />
       </button>
 
-      {open ? (
-        <div className="animate-fade-in mt-3">
-          {availableTabs.length > 1 ? (
-            <div className="mb-3 flex gap-1.5">
-              {availableTabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleTabClick(t.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    activeTab === t.id
-                      ? 'border-brand-primary/40 bg-brand-primary/15 text-brand-soft'
-                      : 'border-hairline bg-surface-sunken text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  <t.icon size={12} aria-hidden="true" />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className="overflow-hidden"
+          >
+            <div className="mt-3">
+              {availableTabs.length > 1 ? (
+                <div className="mb-3 flex gap-1.5">
+                  {availableTabs.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => handleTabClick(t.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        activeTab === t.id
+                          ? 'border-brand-primary/40 bg-brand-primary/15 text-brand-soft'
+                          : 'border-hairline bg-surface-sunken text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      <t.icon size={12} aria-hidden="true" />
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
 
-          <ExplainTabContent
-            tab={activeTab}
-            state={cache[activeTab]}
-            label={label}
-            onRetry={() => loadTab(activeTab)}
-          />
-        </div>
-      ) : null}
+              <ExplainTabContent
+                tab={activeTab}
+                state={cache[activeTab]}
+                label={label}
+                onRetry={() => loadTab(activeTab)}
+              />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

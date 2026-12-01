@@ -38,6 +38,7 @@ Each entry follows the same four-part shape:
 | 58 | Render's free-tier RAM can't hold BERT; inference moved to a free Hugging Face Space | Medium |
 | 59 | Full-spec BERT retrain (67k rows, 3 epochs) takes ~12h CPU, not the PRD's "2-4h" | Informational |
 | 60 | A more rigorous TF-IDF re-investigation (5-fold CV, 5 architectures) confirms caveat 54 instead of overturning it | Low |
+| 61 | "Obsidian" frontend redesign v2 — validated dark palette, motion, command palette, route code-splitting | Informational |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*

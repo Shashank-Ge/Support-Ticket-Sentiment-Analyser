@@ -16,6 +16,7 @@
  *     with a visible badge if the backend is unreachable.
  */
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
@@ -41,6 +42,7 @@ import {
 } from '../components/ui';
 import { usePredictions } from '../context/PredictionsContext';
 import useMetrics, { deltaFor } from '../hooks/useMetrics';
+import { staggerContainer, staggerItem } from '../lib/motion';
 import { metricNumber } from '../lib/format';
 
 export default function Dashboard() {
@@ -64,37 +66,50 @@ export default function Dashboard() {
       />
 
       {/* ---- Headline stats ---- */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile
-          label="Total predictions"
-          value={stats.total}
-          icon={Activity}
-          accent="brand"
-          hint="This session"
-        />
-        <StatTile
-          label="Avg. confidence"
-          value={hasActivity ? (stats.avgConfidence * 100).toFixed(1) : '—'}
-          unit={hasActivity ? '%' : ''}
-          icon={Gauge}
-          hint={hasActivity ? `Across ${stats.total} predictions` : 'No data yet'}
-        />
-        <StatTile
-          label="Positive"
-          value={hasActivity ? stats.positivePct.toFixed(1) : '—'}
-          unit={hasActivity ? '%' : ''}
-          icon={TrendingUp}
-          accent="positive"
-          hint={`${stats.positive} tickets`}
-        />
-        <StatTile
-          label="Avg. latency"
-          value={stats.avgLatencyMs != null ? Math.round(stats.avgLatencyMs) : '—'}
-          unit={stats.avgLatencyMs != null ? 'ms' : ''}
-          icon={Timer}
-          hint="Server-reported inference time"
-        />
-      </div>
+      <motion.div
+        variants={staggerContainer}
+        initial="initial"
+        animate="animate"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <motion.div variants={staggerItem}>
+          <StatTile
+            label="Total predictions"
+            value={stats.total}
+            icon={Activity}
+            accent="brand"
+            hint="This session"
+          />
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <StatTile
+            label="Avg. confidence"
+            value={hasActivity ? (stats.avgConfidence * 100).toFixed(1) : '—'}
+            unit={hasActivity ? '%' : ''}
+            icon={Gauge}
+            hint={hasActivity ? `Across ${stats.total} predictions` : 'No data yet'}
+          />
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <StatTile
+            label="Positive"
+            value={hasActivity ? stats.positivePct.toFixed(1) : '—'}
+            unit={hasActivity ? '%' : ''}
+            icon={TrendingUp}
+            accent="positive"
+            hint={`${stats.positive} tickets`}
+          />
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <StatTile
+            label="Avg. latency"
+            value={stats.avgLatencyMs != null ? Math.round(stats.avgLatencyMs) : '—'}
+            unit={stats.avgLatencyMs != null ? 'ms' : ''}
+            icon={Timer}
+            hint="Server-reported inference time"
+          />
+        </motion.div>
+      </motion.div>
 
       {/* ---- Charts ---- */}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

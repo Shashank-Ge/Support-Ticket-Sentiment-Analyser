@@ -14,3 +14,19 @@ global.ResizeObserver =
     unobserve() {}
     disconnect() {}
   };
+
+// framer-motion's useReducedMotion() reads window.matchMedia, which jsdom does
+// not implement. Stub it so motion-driven components (ConfidenceBar, page
+// transitions, etc.) render in tests instead of throwing.
+if (!window.matchMedia) {
+  window.matchMedia = (query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  });
+}

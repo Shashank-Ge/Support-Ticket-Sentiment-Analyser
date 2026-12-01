@@ -9,6 +9,8 @@
  * request that times out.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import {
   Download,
   FileSpreadsheet,
@@ -119,6 +121,9 @@ export default function Bulk() {
         setElapsedMs(performance.now() - started);
         setStatus('done');
         addRecords(collected, { source: 'bulk' });
+        toast.success(`Classified ${collected.length} tickets`, {
+          description: `${computeSummary(collected).positive_percentage}% positive · ${modelLabel(model)}`,
+        });
       } catch (err) {
         setError(
           `${err.message}${
@@ -146,6 +151,7 @@ export default function Bulk() {
   function handleExport() {
     if (!results.length) return;
     downloadCsv(buildResultsCsv(results, { model }), timestampedFilename());
+    toast('Exported to CSV', { description: `${results.length} rows` });
   }
 
   const pctDone = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
@@ -201,19 +207,18 @@ export default function Bulk() {
                 'flex cursor-pointer flex-col items-center justify-center rounded-token border-2 border-dashed px-6 py-10 text-center transition-all duration-200',
                 busy ? 'cursor-not-allowed opacity-60' : '',
                 dragging
-                  ? 'border-brand-soft bg-brand-primary/10'
+                  ? 'scale-[1.01] border-brand-soft bg-brand-primary/10'
                   : 'border-hairline-strong bg-surface-sunken hover:border-brand-soft/60 hover:bg-surface-raised',
               ].join(' ')}
             >
-              <span
+              <motion.span
+                animate={dragging ? { scale: 1.08 } : { scale: 1 }}
                 className={`mb-3 flex h-12 w-12 items-center justify-center rounded-xl transition-colors ${
-                  dragging
-                    ? 'bg-brand-primary text-white'
-                    : 'bg-surface text-ink-muted'
+                  dragging ? 'bg-brand-primary text-white' : 'bg-surface text-ink-muted'
                 }`}
               >
                 <FileUp size={20} aria-hidden="true" />
-              </span>
+              </motion.span>
               <p className="text-sm font-semibold text-ink">
                 {file ? file.name : 'Drop your CSV here'}
               </p>
@@ -237,7 +242,7 @@ export default function Bulk() {
                 <Info size={13} className="text-brand-soft" aria-hidden="true" />
                 Expected format
               </p>
-              <pre className="mt-2.5 overflow-x-auto rounded-lg bg-canvas p-3 text-[11px] leading-relaxed text-ink-muted">
+              <pre className="tabular mt-2.5 overflow-x-auto rounded-lg bg-canvas p-3 text-[11px] leading-relaxed text-ink-muted">
                 <code>{`text
 "Your app crashed during checkout."
 "The new feature is fantastic!"
@@ -274,9 +279,10 @@ export default function Bulk() {
                   aria-valuemin={0}
                   aria-valuemax={100}
                 >
-                  <div
-                    className="h-full rounded-full bg-brand-primary transition-[width] duration-300 ease-token"
-                    style={{ width: `${status === 'parsing' ? 8 : pctDone}%` }}
+                  <motion.div
+                    className="h-full rounded-full bg-gradient-brand"
+                    animate={{ width: `${status === 'parsing' ? 8 : pctDone}%` }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
                   />
                 </div>
               </div>

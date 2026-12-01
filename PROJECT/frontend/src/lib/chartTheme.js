@@ -20,7 +20,7 @@ export const modelColor = (key) => (key === 'bert' ? colors.modelBert : colors.m
 /** Recessive axis styling — axes should never compete with the data. */
 export const axisProps = {
   stroke: colors.hairlineStrong,
-  tick: { fill: colors.inkMuted, fontSize: 12, fontFamily: 'Inter, sans-serif' },
+  tick: { fill: colors.inkMuted, fontSize: 12, fontFamily: 'Inter, ui-sans-serif, sans-serif' },
   tickLine: false,
   axisLine: false,
 };
@@ -39,14 +39,14 @@ export const tooltipSurface = {
   boxShadow: '0 12px 40px rgba(0,0,0,0.38)',
   padding: '10px 12px',
   fontSize: '12px',
-  fontFamily: 'Inter, sans-serif',
+  fontFamily: 'Inter, ui-sans-serif, sans-serif',
   color: colors.ink,
 };
 
 export const legendProps = {
   wrapperStyle: {
     fontSize: '12px',
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'Inter, ui-sans-serif, sans-serif',
     color: colors.inkMuted,
     paddingTop: '8px',
   },

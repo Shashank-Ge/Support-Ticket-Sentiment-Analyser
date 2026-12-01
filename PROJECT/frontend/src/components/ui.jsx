@@ -4,15 +4,18 @@
  * Grouped in one module deliberately: these are small, used on every page, and
  * keeping them together makes the visual language easy to keep consistent.
  */
+import { motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Inbox, Loader2, RefreshCw } from 'lucide-react';
+import useCountUp from '../hooks/useCountUp';
+import { EASE } from '../lib/motion';
 
 /* ------------------------------------------------------------------ *
  * Layout
  * ------------------------------------------------------------------ */
 
-export function Card({ className = '', children, ...rest }) {
+export function Card({ className = '', interactive = false, children, ...rest }) {
   return (
-    <div className={`card ${className}`} {...rest}>
+    <div className={`card ${interactive ? 'card-interactive' : ''} ${className}`} {...rest}>
       {children}
     </div>
   );
@@ -41,16 +44,23 @@ export function CardHeader({ title, subtitle, icon: Icon, action }) {
 /** Page title block, used at the top of every route. */
 export function PageHeader({ eyebrow, title, description, action }) {
   return (
-    <header className="mb-6 flex flex-col gap-4 sm:mb-8 md:flex-row md:items-end md:justify-between">
+    <motion.header
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: EASE }}
+      className="mb-6 flex flex-col gap-4 sm:mb-8 md:flex-row md:items-end md:justify-between"
+    >
       <div className="max-w-2xl">
         {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          {title}
+        </h1>
         {description ? (
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">{description}</p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
-    </header>
+    </motion.header>
   );
 }
 
@@ -60,8 +70,8 @@ export function PageHeader({ eyebrow, title, description, action }) {
 
 /**
  * Sentiment pill. Colour AND a text label always travel together — the
- * PRD's green/red pair is the classic red-green colour-vision-deficiency
- * clash, so colour is never the only carrier of meaning.
+ * green/red pair is the classic red-green colour-vision-deficiency clash, so
+ * colour is never the only carrier of meaning.
  */
 export function SentimentPill({ label, size = 'md' }) {
   const isPositive = label === 'Positive';
@@ -70,8 +80,8 @@ export function SentimentPill({ label, size = 'md' }) {
   const palette = isUnknown
     ? 'border-hairline-strong bg-surface-raised text-ink-muted'
     : isPositive
-      ? 'border-sentiment-positive/30 bg-sentiment-positive/10 text-sentiment-positive'
-      : 'border-sentiment-negative/30 bg-sentiment-negative/10 text-sentiment-negative';
+      ? 'border-sentiment-positive/30 bg-sentiment-positive/10 text-sentiment-positive-bright'
+      : 'border-sentiment-negative/30 bg-sentiment-negative/10 text-sentiment-negative-bright';
 
   const sizing =
     size === 'sm' ? 'px-2 py-0.5 text-[11px] gap-1.5' : 'px-3 py-1 text-xs gap-2';
@@ -103,28 +113,30 @@ export function SentimentPill({ label, size = 'md' }) {
 export function ConfidenceBar({ value, label = 'Positive', showValue = true, className = '' }) {
   const safe = Math.min(Math.max(Number(value) || 0, 0), 1);
   const barColor = label === 'Positive' ? 'bg-sentiment-positive' : 'bg-sentiment-negative';
+  const reduceMotion = useReducedMotion();
+  const pct = Number((safe * 100).toFixed(1));
 
   return (
     <div className={className}>
       {showValue ? (
         <div className="mb-1.5 flex items-baseline justify-between">
           <span className="text-xs font-medium text-ink-muted">Confidence</span>
-          <span className="tabular text-sm font-semibold text-ink">
-            {(safe * 100).toFixed(1)}%
-          </span>
+          <span className="tabular text-sm font-semibold text-ink">{pct}%</span>
         </div>
       ) : null}
       <div
         className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken"
         role="progressbar"
-        aria-valuenow={Number((safe * 100).toFixed(1))}
+        aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Confidence: ${(safe * 100).toFixed(1)} percent`}
+        aria-label={`Confidence: ${pct} percent`}
       >
-        <div
-          className={`h-full rounded-full ${barColor} transition-[width] duration-700 ease-token`}
-          style={{ width: `${safe * 100}%` }}
+        <motion.div
+          className={`h-full rounded-full ${barColor}`}
+          initial={{ width: reduceMotion ? `${pct}%` : 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE }}
         />
       </div>
     </div>
@@ -137,25 +149,32 @@ export function ConfidenceBar({ value, label = 'Positive', showValue = true, cla
 
 /**
  * Stat tile — a big number is the right form for a single headline value;
- * a chart would add nothing.
+ * a chart would add nothing. Numeric values animate in via count-up when
+ * they change, so the dashboard feels alive rather than static.
  */
 export function StatTile({ label, value, unit, hint, icon: Icon, accent = 'default' }) {
   const accentClass = {
     default: 'text-ink',
-    positive: 'text-sentiment-positive',
-    negative: 'text-sentiment-negative',
+    positive: 'text-sentiment-positive-bright',
+    negative: 'text-sentiment-negative-bright',
     brand: 'text-brand-soft',
   }[accent];
 
   const iconBg = {
     default: 'bg-surface-sunken text-ink-muted',
-    positive: 'bg-sentiment-positive/12 text-sentiment-positive',
-    negative: 'bg-sentiment-negative/12 text-sentiment-negative',
+    positive: 'bg-sentiment-positive/12 text-sentiment-positive-bright',
+    negative: 'bg-sentiment-negative/12 text-sentiment-negative-bright',
     brand: 'bg-brand-primary/15 text-brand-soft',
   }[accent];
 
+  const numericValue = typeof value === 'number' ? value : Number.parseFloat(value);
+  const isAnimatable = Number.isFinite(numericValue) && String(value).trim() !== '';
+  const animated = useCountUp(isAnimatable ? numericValue : 0);
+  const decimals = typeof value === 'string' && value.includes('.') ? value.split('.')[1].length : 0;
+  const display = isAnimatable ? animated.toFixed(decimals) : value;
+
   return (
-    <div className="card card-pad transition-colors duration-200 hover:border-hairline-strong">
+    <div className="card card-pad card-interactive">
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{label}</p>
         {Icon ? (
@@ -164,9 +183,9 @@ export function StatTile({ label, value, unit, hint, icon: Icon, accent = 'defau
           </span>
         ) : null}
       </div>
-      <p className={`tabular mt-3 text-3xl font-bold leading-none ${accentClass}`}>
-        {value}
-        {unit ? <span className="ml-1 text-lg font-semibold text-ink-muted">{unit}</span> : null}
+      <p className={`tabular mt-3 text-3xl font-semibold leading-none ${accentClass}`}>
+        {display}
+        {unit ? <span className="ml-1 text-lg font-medium text-ink-muted">{unit}</span> : null}
       </p>
       {hint ? <p className="mt-2 text-xs text-ink-muted">{hint}</p> : null}
     </div>
@@ -224,7 +243,7 @@ export function ErrorState({ message, onRetry, compact = false }) {
       <div className="flex items-start gap-3">
         <AlertTriangle
           size={18}
-          className="mt-0.5 shrink-0 text-sentiment-negative"
+          className="mt-0.5 shrink-0 text-sentiment-negative-bright"
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1">
@@ -276,5 +295,14 @@ export function ProvenanceBadge({ children, tone = 'neutral' }) {
     >
       {children}
     </span>
+  );
+}
+
+/** Thin keycap, for keyboard-shortcut hints (⌘K, Ctrl+Enter, …). */
+export function Kbd({ children }) {
+  return (
+    <kbd className="tabular inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-hairline-strong bg-surface-sunken px-1.5 text-[10px] font-medium text-ink-muted">
+      {children}
+    </kbd>
   );
 }

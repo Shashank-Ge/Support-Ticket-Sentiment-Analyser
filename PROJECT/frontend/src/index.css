@@ -18,27 +18,33 @@
     font-feature-settings: 'cv11', 'ss01';
   }
 
+  h1, h2, h3 {
+    @apply font-display;
+  }
+
   /* Numbers in tables/stats should not jitter as values change. */
   .tabular {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';
+    font-family: theme('fontFamily.mono');
   }
 
   ::selection {
-    background-color: rgba(79, 70, 229, 0.4);
-    color: #f8fafc;
+    background-color: rgba(99, 102, 241, 0.35);
+    color: #f5f5f7;
   }
 
   /* Consistent focus ring across every interactive element. */
   :focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #818cf8;
     outline-offset: 2px;
+    border-radius: 2px;
   }
 
   /* Scrollbars, themed to the dark canvas instead of the OS default. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #334155 transparent;
+    scrollbar-color: #2a2a30 transparent;
   }
   *::-webkit-scrollbar {
     width: 10px;
@@ -48,12 +54,12 @@
     background: transparent;
   }
   *::-webkit-scrollbar-thumb {
-    background-color: #334155;
+    background-color: #2a2a30;
     border-radius: 9999px;
-    border: 2px solid #0f172a;
+    border: 2px solid #0a0a0c;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #475569;
+    background-color: #3a3a42;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -68,7 +74,7 @@
 }
 
 @layer components {
-  /* The standard card surface: PRD card background + radius + shadow, plus a
+  /* The standard card surface: card background + radius + shadow, plus a
      hairline border, which is what keeps cards legible on a dark canvas. */
   .card {
     @apply rounded-token border border-hairline bg-surface shadow-token;
@@ -76,6 +82,12 @@
 
   .card-pad {
     @apply p-5 sm:p-6;
+  }
+
+  /* Interactive card variant: a subtle lift + brighter hairline on hover,
+     reserved for cards that are themselves a clickable/hoverable unit. */
+  .card-interactive {
+    @apply transition-all duration-200 ease-token hover:-translate-y-0.5 hover:border-hairline-strong hover:shadow-token-lg;
   }
 
   .btn {
@@ -86,8 +98,8 @@
 
   .btn-primary {
     @apply btn bg-brand-primary text-white shadow-token
-           hover:bg-brand-hover hover:shadow-glow-primary
-           active:translate-y-px disabled:hover:bg-brand-primary disabled:hover:shadow-token;
+           hover:bg-brand-hover hover:shadow-glow-primary hover:-translate-y-px
+           active:translate-y-0 disabled:hover:bg-brand-primary disabled:hover:shadow-token disabled:hover:translate-y-0;
   }
 
   .btn-ghost {
@@ -108,5 +120,22 @@
   /* Section eyebrow used above page titles. */
   .eyebrow {
     @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-soft;
+  }
+
+  /* Glass chrome for the sticky nav and modal surfaces. */
+  .glass {
+    @apply border-hairline bg-canvas/75 backdrop-blur-xl backdrop-saturate-150;
+  }
+
+  /* Decorative ambient glow — a soft radial blob, used behind hero sections.
+     Purely decorative (aria-hidden at the call site), never carries meaning. */
+  .glow-blob {
+    @apply pointer-events-none absolute rounded-full blur-3xl;
+  }
+
+  /* Faint dot-grid texture for hero/empty canvases — adds depth without noise. */
+  .bg-grid {
+    background-image: radial-gradient(circle, rgba(245, 245, 247, 0.07) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 }

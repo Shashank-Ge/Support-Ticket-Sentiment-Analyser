@@ -7,7 +7,9 @@
  */
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ArrowRight, History, Hourglass, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import GradientMesh from '../components/GradientMesh';
 import ModelSelector from '../components/ModelSelector';
 import ResultCard from '../components/ResultCard';
 import {
@@ -15,11 +17,13 @@ import {
   CardHeader,
   EmptyState,
   ErrorState,
+  Kbd,
   SentimentPill,
   Spinner,
 } from '../components/ui';
 import { predictText } from '../services/api';
 import { usePredictions } from '../context/PredictionsContext';
+import { EASE } from '../lib/motion';
 import { clockTime, duration, modelLabel, truncate } from '../lib/format';
 
 const PLACEHOLDER =
@@ -62,7 +66,7 @@ export default function Home() {
       setPredictions(response.predictions);
       setUnavailable(response.unavailable ?? []);
       addRecords(response.predictions, { source: 'single' });
-      // Bump the key so the result card replays its fade-in.
+      // Bump the key so the result card replays its entrance.
       setResultKey((k) => k + 1);
     } catch (err) {
       setError(err.message);
@@ -81,28 +85,30 @@ export default function Home() {
   return (
     <div>
       {/* ---- Hero ---- */}
-      <div className="relative mb-8 overflow-hidden rounded-token border border-hairline bg-surface px-6 py-8 shadow-token sm:px-8 sm:py-10">
-        {/* Soft brand glow — adds depth to the dark surface without noise. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand-primary/20 blur-3xl"
-        />
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE }}
+        className="relative mb-8 overflow-hidden rounded-token border border-hairline bg-surface px-6 py-8 shadow-token sm:px-8 sm:py-10"
+      >
+        <GradientMesh />
         <div className="relative max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface-sunken px-3 py-1 text-[11px] font-medium text-ink-muted">
+          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface-sunken/80 px-3 py-1 text-[11px] font-medium text-ink-muted">
             <Sparkles size={12} className="text-brand-soft" aria-hidden="true" />
             Fine-tuned BERT · TF-IDF baseline · SST-2
           </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Support-Ticket Sentiment Classifier
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-base">
             Paste a support ticket or product review and classify it as{' '}
-            <span className="font-semibold text-sentiment-positive">Positive</span> or{' '}
-            <span className="font-semibold text-sentiment-negative">Negative</span> in real time.
-            Compare a fine-tuned transformer against a classical linear baseline on the same input.
+            <span className="font-semibold text-sentiment-positive-bright">Positive</span> or{' '}
+            <span className="font-semibold text-sentiment-negative-bright">Negative</span> in real
+            time. Compare a fine-tuned transformer against a classical linear baseline on the same
+            input.
           </p>
         </div>
-      </div>
+      </motion.div>
 
       {/* ---- Analyzer + results ---- */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
@@ -157,19 +163,26 @@ export default function Home() {
 
               <div className="flex flex-col gap-5 border-t border-hairline pt-5 sm:flex-row sm:items-start sm:justify-between">
                 <ModelSelector value={model} onChange={setModel} disabled={loading} />
-                <button type="submit" disabled={!canSubmit} className="btn-primary sm:mt-7">
-                  {loading ? (
-                    <>
-                      <Spinner size={15} />
-                      Analyzing…
-                    </>
-                  ) : (
-                    <>
-                      Analyze
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-col items-start gap-1.5 sm:items-end sm:mt-7">
+                  <button type="submit" disabled={!canSubmit} className="btn-primary">
+                    {loading ? (
+                      <>
+                        <Spinner size={15} />
+                        Analyzing…
+                      </>
+                    ) : (
+                      <>
+                        Analyze
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                  <span className="hidden items-center gap-1 text-[11px] text-ink-faint sm:flex">
+                    <Kbd>⌘</Kbd>
+                    <Kbd>Enter</Kbd>
+                    to submit
+                  </span>
+                </div>
               </div>
             </form>
           </Card>
@@ -230,7 +243,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={clear}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-raised hover:text-sentiment-negative"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-raised hover:text-sentiment-negative-bright"
                     title="Clear session history"
                   >
                     <Trash2 size={12} aria-hidden="true" />

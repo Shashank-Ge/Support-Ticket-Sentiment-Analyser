@@ -8,7 +8,10 @@
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { CheckCircle2, Info, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import GradientMesh from '../components/GradientMesh';
 import { Card, ErrorState, Spinner } from '../components/ui';
 import { clearToken, getToken, login } from '../services/api';
 
@@ -33,10 +36,12 @@ export default function Login() {
       await login(username.trim(), password);
       setSuccess(true);
       setSignedIn(true);
+      toast.success('Signed in', { description: `Welcome back, ${username.trim()}.` });
       // Brief confirmation, then redirect Home per the PRD.
       setTimeout(() => navigate('/'), 900);
     } catch (err) {
       setError(err.message);
+      toast.error('Sign in failed', { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -51,16 +56,24 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center py-6 sm:py-12">
-      <div className="mb-8 text-center">
-        <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-token bg-brand-primary shadow-token">
+    <div className="relative mx-auto flex max-w-md flex-col justify-center py-6 sm:py-12">
+      <GradientMesh className="-z-10" />
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="mb-8 text-center"
+      >
+        <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-token bg-gradient-brand shadow-glow-primary">
           <ShieldCheck size={22} className="text-white" aria-hidden="true" />
         </span>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Sign in to Sentinel</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+          Sign in to Sentinel
+        </h1>
         <p className="mt-2 text-sm text-ink-muted">
           Authenticate against the API to obtain a bearer token.
         </p>
-      </div>
+      </motion.div>
 
       <Card className="card-pad">
         {signedIn && !loading ? (

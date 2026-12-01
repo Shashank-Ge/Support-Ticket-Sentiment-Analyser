@@ -4,10 +4,13 @@
  * Chose a top bar over a sidebar: there are only five destinations, and a
  * horizontal bar leaves the full page width for the analyser textarea and the
  * wide chart/table layouts, which is where this app's content actually lives.
- * Collapses to a slide-down menu on tablet and below.
+ * Collapses to a slide-down menu on tablet and below. The active-link pill
+ * slides between destinations via a shared layoutId instead of just swapping
+ * background colour, which is what makes the nav read as one physical object.
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   BarChart3,
   FileText,
@@ -19,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import BackendStatus from './BackendStatus';
+import { CommandPaletteTrigger } from './CommandPalette';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Analyzer', icon: ScanText },
@@ -35,24 +39,18 @@ export default function Navbar() {
   // Close the mobile menu whenever the route changes.
   useEffect(() => setOpen(false), [location.pathname]);
 
-  const linkClass = ({ isActive }) =>
-    [
-      'flex items-center gap-2 rounded-token px-3 py-2 text-sm font-medium transition-all duration-200',
-      isActive
-        ? 'bg-brand-primary/15 text-ink shadow-[inset_0_0_0_1px_rgba(99,102,241,0.3)]'
-        : 'text-ink-muted hover:bg-surface-raised hover:text-ink',
-    ].join(' ');
-
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-xl">
+    <header className="glass sticky top-0 z-40 border-b">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="Sentinel home">
-          <span className="flex h-9 w-9 items-center justify-center rounded-token bg-brand-primary shadow-token">
+          <span className="flex h-9 w-9 items-center justify-center rounded-token bg-gradient-brand shadow-glow-primary">
             <BarChart3 size={18} className="text-white" aria-hidden="true" />
           </span>
           <span className="leading-tight">
-            <span className="block text-sm font-bold tracking-tight text-ink">Sentinel</span>
+            <span className="block font-display text-sm font-semibold tracking-tight text-ink">
+              Sentinel
+            </span>
             <span className="hidden text-[11px] text-ink-muted sm:block">
               Support-Ticket Sentiment
             </span>
@@ -61,15 +59,37 @@ export default function Navbar() {
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'} className={linkClass}>
-              <Icon size={15} aria-hidden="true" />
-              {label}
-            </NavLink>
-          ))}
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+            const isActive = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className="relative flex items-center gap-2 rounded-token px-3 py-2 text-sm font-medium transition-colors duration-200"
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    className="absolute inset-0 rounded-token bg-brand-primary/15 shadow-[inset_0_0_0_1px_rgba(99,102,241,0.35)]"
+                    transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                  />
+                ) : null}
+                <Icon
+                  size={15}
+                  className={`relative ${isActive ? 'text-brand-soft' : 'text-ink-muted'}`}
+                  aria-hidden="true"
+                />
+                <span className={`relative ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
+                  {label}
+                </span>
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-3">
+          <CommandPaletteTrigger className="hidden sm:inline-flex" />
           <BackendStatus />
           <button
             type="button"
@@ -91,7 +111,19 @@ export default function Navbar() {
         >
           <div className="grid gap-1 sm:grid-cols-2">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/'} className={linkClass}>
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  [
+                    'flex items-center gap-2 rounded-token px-3 py-2 text-sm font-medium transition-all duration-200',
+                    isActive
+                      ? 'bg-brand-primary/15 text-ink shadow-[inset_0_0_0_1px_rgba(99,102,241,0.3)]'
+                      : 'text-ink-muted hover:bg-surface-raised hover:text-ink',
+                  ].join(' ')
+                }
+              >
                 <Icon size={15} aria-hidden="true" />
                 {label}
               </NavLink>

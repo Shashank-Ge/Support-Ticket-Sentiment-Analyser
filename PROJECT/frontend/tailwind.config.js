@@ -3,13 +3,13 @@
  *
  * Colour values are NOT written here — they are imported from
  * `src/design/tokens.js`, which is the single source of truth shared with the
- * Recharts theme. Token values themselves come from PRD section 9.3.
- * Components reference the semantic names below (bg-surface, text-ink,
- * text-sentiment-positive, …) and never a raw hex code.
+ * Recharts theme. Components reference the semantic names below (bg-surface,
+ * text-ink, text-sentiment-positive, …) and never a raw hex code.
  */
-import { colors as t, radius, shadow } from './src/design/tokens.js';
+import { colors as t, radius, shadow, font } from './src/design/tokens.js';
 
 export default {
+  darkMode: ['class'],
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
@@ -18,13 +18,16 @@ export default {
           primary: t.brandPrimary,
           hover: t.brandHover,
           soft: t.brandSoft,
+          sky: t.brandSky,
         },
         // Reserved semantic status colours — never reused as a chart series.
         sentiment: {
           positive: t.positive,
           negative: t.negative,
+          'positive-bright': t.positiveBright,
+          'negative-bright': t.negativeBright,
         },
-        // Model-comparison series (validated CVD-safe pair).
+        // Model-comparison series (validated CVD-safe categorical pair).
         model: {
           bert: t.modelBert,
           tfidf: t.modelTfidf,
@@ -46,15 +49,23 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        sans: [font.sans, 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: [font.display, font.sans, 'ui-sans-serif', 'sans-serif'],
+        mono: [font.mono, 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
-        token: radius,
+        sm: radius.sm,
+        token: radius.DEFAULT,
+        lg: radius.lg,
       },
       boxShadow: {
-        token: shadow,
-        'token-lg': '0 12px 40px rgba(0,0,0,0.38)',
-        'glow-primary': '0 0 0 1px rgba(99,102,241,0.4), 0 8px 28px rgba(79,70,229,0.28)',
+        token: shadow.DEFAULT,
+        'token-lg': shadow.lg,
+        'glow-primary': shadow.glow,
+      },
+      backgroundImage: {
+        'gradient-brand': `linear-gradient(135deg, ${t.brandPrimary} 0%, ${t.brandSky} 100%)`,
+        'gradient-radial': 'radial-gradient(circle at center, var(--tw-gradient-stops))',
       },
       transitionTimingFunction: {
         token: 'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -75,13 +86,17 @@ export default {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.35' },
         },
+        'mesh-drift': {
+          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+          '50%': { transform: 'translate(-2%, 2%) scale(1.05)' },
+        },
       },
       animation: {
-        // PRD 9.4: smooth fade-in for result cards.
         'fade-in-up': 'fade-in-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both',
         'fade-in': 'fade-in 0.3s ease-out both',
         shimmer: 'shimmer 1.6s infinite',
         'pulse-dot': 'pulse-dot 2s ease-in-out infinite',
+        'mesh-drift': 'mesh-drift 18s ease-in-out infinite',
       },
     },
   },

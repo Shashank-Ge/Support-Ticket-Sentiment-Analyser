@@ -4,7 +4,11 @@
  * A segmented control rather than a <select>: there are only three options,
  * all are visible at once, and it reads as a deliberate product control.
  * A real radiogroup underneath, so it is keyboard- and screen-reader-navigable.
+ * The active pill slides between options via a shared layoutId rather than
+ * just swapping background colour.
  */
+import { motion } from 'framer-motion';
+
 const OPTIONS = [
   { value: 'bert', label: 'BERT', hint: 'Fine-tuned transformer — highest accuracy' },
   { value: 'tfidf', label: 'TF-IDF', hint: 'Linear baseline — fastest' },
@@ -36,14 +40,19 @@ export default function ModelSelector({ value, onChange, disabled = false }) {
               onClick={() => onChange(opt.value)}
               title={opt.hint}
               className={[
-                'flex-1 rounded-[0.5rem] px-4 py-2 text-sm font-semibold transition-all duration-200 sm:flex-none',
+                'relative flex-1 rounded-[0.5rem] px-4 py-2 text-sm font-semibold transition-colors duration-200 sm:flex-none',
                 'disabled:cursor-not-allowed disabled:opacity-50',
-                isActive
-                  ? 'bg-brand-primary text-white shadow-token'
-                  : 'text-ink-muted hover:text-ink',
+                isActive ? 'text-white' : 'text-ink-muted hover:text-ink',
               ].join(' ')}
             >
-              {opt.label}
+              {isActive ? (
+                <motion.span
+                  layoutId="model-selector-pill"
+                  className="absolute inset-0 rounded-[0.5rem] bg-brand-primary shadow-token"
+                  transition={{ type: 'spring', stiffness: 500, damping: 34 }}
+                />
+              ) : null}
+              <span className="relative">{opt.label}</span>
             </button>
           );
         })}

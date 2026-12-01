@@ -2,12 +2,14 @@
  * Reusable sentiment result display (PRD 9.2, Page 1).
  *
  * Shows: colour-coded sentiment label, confidence as an animated percentage
- * bar, and processing time in ms. Fades in on mount per PRD 9.4 — the parent
- * passes a changing `key` so each new result replays the animation.
+ * bar, and processing time in ms. Animates in on mount — the parent passes a
+ * changing `key` so each new result replays the entrance.
  */
+import { motion } from 'framer-motion';
 import { Clock, Cpu, Quote } from 'lucide-react';
 import ExplainPanel from './ExplainPanel';
 import { ConfidenceBar, SentimentPill } from './ui';
+import { EASE } from '../lib/motion';
 import { duration, modelLabel } from '../lib/format';
 
 export default function ResultCard({
@@ -21,17 +23,23 @@ export default function ResultCard({
   const { text, label, confidence, modelUsed, processingTimeMs } = prediction;
   const isPositive = label === 'Positive';
 
-  // A hairline accent in the sentiment colour, so the verdict is readable at a
-  // glance from across a room (useful during a live demo).
+  // A gradient accent in the sentiment colour along the top edge, so the
+  // verdict is readable at a glance from across a room (useful during a demo).
   const accent = isPositive
-    ? 'before:bg-sentiment-positive'
-    : 'before:bg-sentiment-negative';
+    ? 'from-sentiment-positive via-sentiment-positive-bright to-transparent'
+    : 'from-sentiment-negative via-sentiment-negative-bright to-transparent';
 
   return (
-    <article
-      className={`card card-pad animate-fade-in-up relative overflow-hidden
-                  before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent}`}
+    <motion.article
+      initial={{ opacity: 0, y: 14, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className="card card-pad relative overflow-hidden"
     >
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${accent}`}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <SentimentPill label={label} />
@@ -62,6 +70,6 @@ export default function ResultCard({
       {explainable ? (
         <ExplainPanel text={text} label={label} modelUsed={modelUsed} />
       ) : null}
-    </article>
+    </motion.article>
   );
 }
