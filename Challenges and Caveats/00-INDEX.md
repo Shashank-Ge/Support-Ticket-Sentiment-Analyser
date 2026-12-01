@@ -35,6 +35,9 @@ Each entry follows the same four-part shape:
 | 55 | Docker images build successfully; runtime (`docker run`) unverified | Low |
 | 56 | GitHub's 100MB file limit blocks the 418MB BERT weights from a git-based deploy | Medium |
 | 57 | UI redesign implemented fully via tokens; new dependencies deliberately skipped | Low |
+| 58 | Render's free-tier RAM can't hold BERT; inference moved to a free Hugging Face Space | Medium |
+| 59 | Full-spec BERT retrain (67k rows, 3 epochs) takes ~12h CPU, not the PRD's "2-4h" | Informational |
+| 60 | A more rigorous TF-IDF re-investigation (5-fold CV, 5 architectures) confirms caveat 54 instead of overturning it | Low |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*
