@@ -52,13 +52,17 @@ class ModelRegistry:
             logger.warning("TF-IDF baseline NOT loaded: %s", exc)
 
     def _load_bert(self) -> None:
-        from backend.config import BERT_SPACE_API_KEY, BERT_SPACE_TIMEOUT_SECONDS, BERT_SPACE_URL
+        from backend.config import (
+            BERT_ONNX_REPO_ID,
+            BERT_SPACE_API_KEY,
+            BERT_SPACE_TIMEOUT_SECONDS,
+            BERT_SPACE_URL,
+        )
 
         if BERT_SPACE_URL:
-            # Production path (Render): BERT runs on a Hugging Face Space,
-            # not here -- see backend/models/bert_remote.py. No torch or
-            # transformers import happens on this path, which is what lets
-            # Render's backend skip installing them entirely.
+            # Legacy production path: BERT on a (paid, post-Caveat-62) Hugging
+            # Face Space -- see backend/models/bert_remote.py. No torch or
+            # transformers import happens on this path.
             from backend.models.bert_remote import BERTRemoteClassifier
 
             try:
@@ -71,6 +75,29 @@ class ModelRegistry:
             except ModelNotLoadedError as exc:
                 self.load_errors["bert"] = str(exc)
                 logger.warning("BERT remote proxy NOT configured: %s", exc)
+            return
+
+        if BERT_ONNX_REPO_ID:
+            # Production path (Render), as of Caveat 62: a quantized ONNX
+            # export served by onnxruntime + tokenizers -- no torch or
+            # transformers import happens on this path either, and the model
+            # itself is ~105MB instead of ~418MB, which is what actually fits
+            # Render's free 512MB RAM in-process (no second host needed).
+            # NOT imported from backend.training.export_onnx: that module
+            # imports torch/transformers at module level (it is the training-
+            # side tool), which would defeat the entire point of this path on
+            # a torch-free host like Render. bert_onnx_classifier.MODEL_DIR is
+            # the same path, defined independently so importing it never pulls
+            # in torch.
+            from backend.models.bert_onnx_classifier import MODEL_DIR as _LOCAL_ONNX_DIR
+            from backend.models.bert_onnx_classifier import BERTOnnxClassifier
+
+            try:
+                self.bert = BERTOnnxClassifier(model_dir=_LOCAL_ONNX_DIR, repo_id=BERT_ONNX_REPO_ID)
+                logger.info("BERT (ONNX, quantized) loaded from %s", self.bert.model_source)
+            except ModelNotLoadedError as exc:
+                self.load_errors["bert"] = str(exc)
+                logger.warning("BERT (ONNX) NOT loaded: %s", exc)
             return
 
         # Local path (development, or any host that runs the full model

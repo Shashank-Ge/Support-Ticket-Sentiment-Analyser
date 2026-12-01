@@ -1,19 +1,32 @@
 # Slim dependency set for deploying the backend to Render (or any thin-RAM
-# host) WITHOUT running BERT in this process. See backend/models/
-# bert_remote.py and Challenges and Caveats/58: BERT inference is proxied to
-# a free Hugging Face Space instead. This file deliberately omits torch,
-# transformers, tokenizers, safetensors, accelerate and evaluate -- they are
-# only needed to run or train BERT directly, which this deployment does not
-# do. Everything else is an exact copy of requirements.txt's pins, so the
-# TF-IDF baseline, auth, and LIME-on-TF-IDF behave identically.
+# host) WITHOUT the full torch + transformers stack. This file deliberately
+# omits torch, transformers, safetensors, accelerate and evaluate -- they are
+# only needed to TRAIN BERT or run the full-fidelity local model, neither of
+# which this deployment does. Everything else is an exact copy of
+# requirements.txt's pins, so the TF-IDF baseline, auth, and LIME behave
+# identically.
+#
+# BERT inference itself runs via backend/models/bert_onnx_classifier.py: a
+# quantized ONNX export (~105MB vs ~418MB fp32) served by onnxruntime +
+# tokenizers -- NOT a proxy to a second host. That used to be a Hugging Face
+# Space (requirements-render.txt had neither onnxruntime nor tokenizers, and
+# backend/models/bert_remote.py made the HTTP calls instead), until HF made
+# free CPU Spaces PRO-only -- see Challenges and Caveats/58 (the original
+# constraint) and /62 (why the fix changed). bert_remote.py and BERT_SPACE_URL
+# still work for anyone who does have a paid Space.
 #
 # Local development should keep using requirements.txt (the full set), which
-# is what lets BERTClassifier load BERT directly when BERT_SPACE_URL is not
-# set. Install with:
+# is what lets BERTClassifier load the full-fidelity PyTorch model directly.
+# Install with:
 #   pip install -r requirements-render.txt
 
 # --- NLP / data (label mapping + dataset metadata only; no model code) ---
 datasets==5.0.1
+
+# --- BERT inference via quantized ONNX (Caveat 62) ---
+onnxruntime==1.29.0
+tokenizers==0.23.2
+huggingface_hub==1.30.0
 
 # --- Classical ML (the TF-IDF baseline, always run locally) ---
 scikit-learn==1.8.0

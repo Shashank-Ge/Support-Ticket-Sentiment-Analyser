@@ -9,15 +9,22 @@
 # below runs with PROJECT/backend as the working directory, even though this
 # file itself lives one level above PROJECT/.
 #
-# This backend does NOT run BERT itself. Render's free plan is 512MB RAM,
-# which cannot safely hold BERT's ~440MB of weights alongside the rest of
-# the API (see Challenges and Caveats/58) -- so BERT inference is proxied to
-# a free Hugging Face Space instead (backend/models/bert_remote.py,
-# hf_space/app.py), and requirements-render.txt deliberately excludes
-# torch/transformers. Before this is useful, in order:
-#   1. python -m backend.training.push_to_hub <model-repo-id>
-#   2. python -m hf_space.deploy_space <space-repo-id>
-#   3. set BERT_SPACE_URL / BERT_SPACE_API_KEY below (see docs/deployment.md)
+# This backend does NOT run the full PyTorch BERT. Render's free plan is
+# 512MB RAM, which cannot safely hold bert-base-uncased's ~440MB of fp32
+# weights alongside torch/transformers' own overhead and the rest of the API
+# (see Challenges and Caveats/58). The original fix proxied inference to a
+# free Hugging Face Space (backend/models/bert_remote.py); Hugging Face then
+# made free CPU Spaces PRO-only, which broke that plan (Caveat 62). The
+# current fix: BERT runs IN this process via a dynamically-INT8-quantized
+# ONNX export (~105MB) served by onnxruntime + tokenizers -- no torch, no
+# transformers, no second host. requirements-render.txt reflects this.
+# Before this is useful, in order:
+#   1. python -m backend.training.export_onnx
+#   2. python -m backend.training.push_onnx_to_hub <model-repo-id>
+#   3. set BERT_ONNX_REPO_ID below (see docs/deployment.md)
+#
+# BERT_SPACE_URL / BERT_SPACE_API_KEY still work (and take priority if set)
+# for anyone who does have a paid Hugging Face Space.
 
 services:
   - type: web
@@ -31,8 +38,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
+      - key: BERT_ONNX_REPO_ID
+        sync: false  # e.g. yourname/support-ticket-bert-onnx
       - key: BERT_SPACE_URL
-        sync: false  # e.g. https://yourname-support-ticket-bert-space.hf.space
+        sync: false  # only if you have a paid HF Space; takes priority over BERT_ONNX_REPO_ID
       - key: BERT_SPACE_API_KEY
         sync: false  # must match the Space's own SPACE_API_KEY secret
       - key: JWT_SECRET_KEY

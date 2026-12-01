@@ -112,3 +112,16 @@ BERT_SPACE_API_KEY = os.getenv("BERT_SPACE_API_KEY", "")
 # the next request. A short timeout would turn a slow-but-working cold start
 # into a spurious failure.
 BERT_SPACE_TIMEOUT_SECONDS = float(os.getenv("BERT_SPACE_TIMEOUT_SECONDS", "60"))
+
+# ---------------------------------------------------------------------------
+# BERT in-process via quantized ONNX (the actual Render deploy path, as of
+# Caveat 62) -- superseded the Hugging Face Space proxy above once HF made
+# free CPU Spaces PRO-only. When set, model_registry loads
+# backend/models/bert_onnx_classifier.py instead of either the full PyTorch
+# BERTClassifier or the remote Space proxy: onnxruntime + tokenizers (no
+# torch, no transformers) serving a dynamically-INT8-quantized export
+# (~105MB vs ~418MB fp32), which is what actually fits Render's free 512MB
+# RAM. Takes priority over BERT_SPACE_URL being unset, but BERT_SPACE_URL
+# (if someone has a paid Space) still wins if both happen to be set -- see
+# model_registry.py's load order.
+BERT_ONNX_REPO_ID = os.getenv("BERT_ONNX_REPO_ID", "")

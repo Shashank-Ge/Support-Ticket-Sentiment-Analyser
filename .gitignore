@@ -15,6 +15,11 @@ PROJECT/backend/saved_models/bert/*.safetensors
 PROJECT/backend/saved_models/bert/*.bin
 PROJECT/backend/saved_models/bert/model.safetensors
 PROJECT/backend/saved_models/bert_checkpoint/
+# ONNX export (~105MB quantized) -- over GitHub's 100MB limit, same reason as
+# the .safetensors exclusions above. Regenerate with
+# backend/training/export_onnx.py; distributed via Hugging Face Hub, see
+# backend/training/push_onnx_to_hub.py and Challenges and Caveats/62.
+PROJECT/backend/saved_models/bert_onnx/
 PROJECT/logs/
 PROJECT/backend/*.log
 

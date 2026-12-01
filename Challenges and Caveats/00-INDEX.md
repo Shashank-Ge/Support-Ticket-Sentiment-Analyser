@@ -39,6 +39,7 @@ Each entry follows the same four-part shape:
 | 59 | Full-spec BERT retrain (67k rows, 3 epochs) takes ~12h CPU, not the PRD's "2-4h" | Informational |
 | 60 | A more rigorous TF-IDF re-investigation (5-fold CV, 5 architectures) confirms caveat 54 instead of overturning it | Low |
 | 61 | "Obsidian" frontend redesign v2 — validated dark palette, motion, command palette, route code-splitting | Informational |
+| 62 | Hugging Face made free CPU Spaces PRO-only; fixed by quantizing BERT to ONNX instead of hunting for another host | Medium |
 
 ---
 *Log started 2026-11-30. Entries added in the order they were encountered.*
