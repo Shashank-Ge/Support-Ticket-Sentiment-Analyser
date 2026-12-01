@@ -6,8 +6,18 @@
 # something that can live inside PROJECT/ alongside the rest of the code).
 #
 # `rootDir` is what makes a monorepo layout work: every build/start command
-# below runs with PROJECT/backend as the working directory, even though this
-# file itself lives one level above PROJECT/.
+# below runs with PROJECT as the working directory, even though this file
+# itself lives one level above PROJECT/. It is PROJECT, not PROJECT/backend:
+# every module in this codebase imports as `backend.xxx` (see e.g.
+# backend/routers/predict.py's `from backend.model_registry import
+# registry`), the same convention the test suite and every training script
+# use ("one import style everywhere" -- see train_tfidf.py). Running uvicorn
+# with cwd=PROJECT/backend and module path `main:app` -- an earlier version
+# of this file did exactly that -- puts `backend/` itself on sys.path instead
+# of its parent, so `import backend.config` fails with "No module named
+# 'backend'" the instant the app starts. cwd=PROJECT + `backend.main:app`
+# mirrors exactly how this project is run locally
+# (`uvicorn backend.main:app` from PROJECT/).
 #
 # This backend does NOT run the full PyTorch BERT. Render's free plan is
 # 512MB RAM, which cannot safely hold bert-base-uncased's ~440MB of fp32
@@ -31,9 +41,9 @@ services:
     name: sentiment-classifier-api
     runtime: python
     plan: free
-    rootDir: PROJECT/backend
-    buildCommand: "pip install -r requirements-render.txt"
-    startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"
+    rootDir: PROJECT
+    buildCommand: "pip install -r backend/requirements-render.txt"
+    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
     healthCheckPath: /api/v1/health
     envVars:
       - key: PYTHON_VERSION
