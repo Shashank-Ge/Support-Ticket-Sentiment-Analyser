@@ -10,17 +10,21 @@ Implements the training configuration from the PRD (section 7.1):
 Deviations from the PRD, and why, are logged in:
   Challenges and Caveats/02-no-usable-gpu-cpu-training.md
   Challenges and Caveats/53-training-data-subsampled-for-cpu-time-budget.md
+  Challenges and Caveats/59-full-spec-retrain-on-cpu.md
 
   1. max_length=64 instead of 128: SST-2 sentences average 13 tokens; a
      benchmark showed real max token length well under 64. 128 would be mostly
-     padding with no benefit.
+     padding with no benefit -- kept even in the full-spec retrain below,
+     since it changes zero training examples, only padding waste.
   2. Dynamic padding (pad to the longest row IN EACH BATCH, not to a fixed
      length) via DataCollatorWithPadding -- the single biggest CPU speedup.
-  3. Trained on a stratified 20,000-row subsample of the 67,349 training rows,
-     2 epochs, instead of the full set at 3 epochs. A timed benchmark on this
-     machine showed the full 3-epoch run would take several hours on CPU alone
-     (no usable GPU -- see caveat 02). The subsample preserves the original
-     class balance exactly.
+
+  Caveat 53 originally cut this to a 20,000-row subsample / 1 epoch to fit a
+  same-night deadline (measured: 70.4 min for that run). With the deadline
+  lifted, this now runs the PRD's exact spec -- the full 67,349-row training
+  set for 3 epochs -- measured at ~12 hours on this machine's 6-core/12-thread
+  CPU. See caveat 59 for the timing math and why it's run unattended overnight
+  instead of cut down again.
 
 This script is designed to run unattended in the background: it prints
 progress, evaluates on the real validation set after every epoch, and writes
@@ -57,14 +61,11 @@ from backend.data.data_loader import (
 MODEL_NAME = "bert-base-uncased"
 MAX_LENGTH = 64            # see deviation note 1 above
 BATCH_SIZE = 32
-EPOCHS = 1                 # see deviation note 3 above (PRD specifies 3).
-                            # Cut from 2 to 1 after the project deadline moved
-                            # up to 5am mid-run (was heading for ~2h at 2
-                            # epochs) -- see Challenges and Caveats/04.
+EPOCHS = 3                 # PRD section 7.1 spec, restored -- see caveat 59
 LEARNING_RATE = 2e-5
 WEIGHT_DECAY = 0.01
 WARMUP_RATIO = 0.10
-TRAIN_SUBSAMPLE_SIZE = 20_000   # see deviation note 3 above (PRD uses all 67,349)
+TRAIN_SUBSAMPLE_SIZE = 67_349   # full training set, PRD spec -- see caveat 59
 SEED = 42
 LOG_EVERY_N_STEPS = 25
 
@@ -243,7 +244,16 @@ def main():
         log(f"epoch {epoch} done in {epoch_minutes:.1f} min. val_metrics={val_metrics}")
         history.append({"epoch": epoch, "minutes": round(epoch_minutes, 1), **val_metrics})
 
-    log(f"Saving model + tokenizer to {OUTPUT_DIR}")
+        # Checkpoint after every epoch, not just at the end: this run takes
+        # ~4 hours/epoch unattended, so a crash or interrupt after epoch 2
+        # should not cost epoch 1 and 2's work too. Overwritten each epoch,
+        # so disk use stays at one checkpoint, not one per epoch.
+        checkpoint_dir = OUTPUT_DIR.parent / "bert_checkpoint"
+        log(f"Checkpointing epoch {epoch} to {checkpoint_dir}")
+        model.save_pretrained(checkpoint_dir)
+        tokenizer.save_pretrained(checkpoint_dir)
+
+    log(f"Saving final model + tokenizer to {OUTPUT_DIR}")
     model.save_pretrained(OUTPUT_DIR)
     tokenizer.save_pretrained(OUTPUT_DIR)
 
