@@ -156,11 +156,19 @@ generated — not hand-typed — from the real metrics produced by
 
 ## Deployment
 
-Three free services, no billing anywhere: **Vercel** (frontend), **Render**
-(FastAPI backend — TF-IDF, auth, rate limiting), and a **Hugging Face
-Space** (runs BERT itself; Render's free 512MB RAM can't hold it — see
-[`Challenges and Caveats/58`](../Challenges%20and%20Caveats/58-render-free-tier-ram-cant-hold-bert.md)).
-Full step-by-step walkthrough: [`docs/deployment.md`](docs/deployment.md).
+**Live:** [support-ticket-sentiment.vercel.app](https://support-ticket-sentiment.vercel.app) —
+frontend on Vercel, backend on Render at
+[sentiment-classifier-api-ubgz.onrender.com](https://sentiment-classifier-api-ubgz.onrender.com/api/v1/health).
+Both free, no billing anywhere. BERT runs **in-process** on Render via a
+dynamically-quantized ONNX export (~105MB vs ~418MB fp32, served by
+`onnxruntime` + `tokenizers` — no torch, no transformers, no second host) —
+see [`Challenges and Caveats/62`](../Challenges%20and%20Caveats/62-hf-spaces-pricing-change-onnx-fix.md)
+for why this replaced the original Hugging-Face-Space-proxy plan.
+Render's free tier sleeps after inactivity, so the first request after a
+quiet period takes 20-60s to wake — expected, not broken.
+
+Full step-by-step walkthrough to redeploy your own copy:
+[`docs/deployment.md`](docs/deployment.md).
 
 ## Known limitations
 
