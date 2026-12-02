@@ -281,7 +281,11 @@ export default function Bulk() {
             </div>
 
             <div className="border-t border-hairline pt-5">
-              <ModelSelector value={model} onChange={setModel} disabled={busy} />
+              {/* "Both" is excluded here: POST /batch rejects model="both" by
+                  design (a single summary can't describe two models'
+                  disagreeing predictions) -- offering it on this page just
+                  produces a confusing 422 for the user. */}
+              <ModelSelector value={model} onChange={setModel} disabled={busy} allowBoth={false} />
             </div>
 
             {/* Progress */}

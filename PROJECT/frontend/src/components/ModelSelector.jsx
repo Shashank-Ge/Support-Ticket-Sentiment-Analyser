@@ -15,8 +15,9 @@ const OPTIONS = [
   { value: 'both', label: 'Both', hint: 'Run both and compare side by side' },
 ];
 
-export default function ModelSelector({ value, onChange, disabled = false }) {
-  const active = OPTIONS.find((o) => o.value === value) ?? OPTIONS[0];
+export default function ModelSelector({ value, onChange, disabled = false, allowBoth = true }) {
+  const options = allowBoth ? OPTIONS : OPTIONS.filter((o) => o.value !== 'both');
+  const active = options.find((o) => o.value === value) ?? options[0];
 
   return (
     <div>
@@ -28,7 +29,7 @@ export default function ModelSelector({ value, onChange, disabled = false }) {
         aria-labelledby="model-selector-label"
         className="inline-flex w-full rounded-token border border-hairline bg-surface-sunken p-1 sm:w-auto"
       >
-        {OPTIONS.map((opt) => {
+        {options.map((opt) => {
           const isActive = opt.value === value;
           return (
             <button

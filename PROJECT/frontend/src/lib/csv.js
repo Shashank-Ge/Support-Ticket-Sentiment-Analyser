@@ -42,6 +42,25 @@ export function parseTicketCsv(file) {
   });
 }
 
+// Columns that are never the review/ticket body, even when their name
+// happens to contain a word like "review" or "comment" as a substring
+// (e.g. "review_id", "comment_count") -- matched as a whole path segment
+// so "review_id" is excluded but "review_text" and "review" are not.
+const NON_TEXT_COLUMN = /(^|[_\s])(id|ids|idx|index|no|num|number|rating|ratings|score|stars|star|label|labels|sentiment|class|category|date|time|timestamp|created|updated|user|author|name)([_\s]|$)/;
+
+/**
+ * Average cell length for a column, sampled from the first `sampleSize`
+ * rows. Real review/ticket text runs to dozens+ characters; an id, rating,
+ * or category column runs to a handful -- this is a far more reliable
+ * signal than the column's name, which a dataset author can call anything.
+ */
+function averageLength(rows, field, sampleSize = 20) {
+  const sample = rows.slice(0, sampleSize);
+  if (!sample.length) return 0;
+  const total = sample.reduce((sum, r) => sum + String(r?.[field] ?? '').length, 0);
+  return total / sample.length;
+}
+
 function extractTexts(results) {
   const rows = results?.data ?? [];
   const fields = (results?.meta?.fields ?? []).filter(Boolean);
@@ -54,8 +73,19 @@ function extractTexts(results) {
   let warning = null;
 
   if (!column) {
-    // Be forgiving: accept a near-miss header, else the first column.
-    column = fields.find((f) => /text|ticket|review|message|comment|body/.test(f)) ?? fields[0];
+    // Be forgiving: accept a near-miss header first (excluding anything
+    // that is clearly an id/rating/label column despite matching by
+    // substring, e.g. "review_id"). If nothing matches by name, fall back
+    // to whichever remaining column actually holds long free text, rather
+    // than blindly trusting column order.
+    const candidates = fields.filter((f) => !NON_TEXT_COLUMN.test(f));
+    column =
+      candidates.find((f) => /text|ticket|review|message|comment|body|content|feedback|description/.test(f)) ??
+      candidates.reduce(
+        (best, f) => (averageLength(rows, f) > averageLength(rows, best ?? '') ? f : best),
+        null,
+      ) ??
+      fields[0];
     if (!column) {
       throw new Error('No usable column found. The CSV needs a single "text" column.');
     }
