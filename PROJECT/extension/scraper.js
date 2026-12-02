@@ -22,28 +22,51 @@
  *
  * RANKING (added after real-world testing against a live Amazon product
  * page turned up a serious bug -- see Challenges and Caveats/65 for the
- * full writeup): a content-heavy e-commerce page can easily have hundreds
- * of 30-1000 char p/div/span/li matches before the DOM even reaches the
- * review section -- buy-box pricing, shipping/returns legal text, gift
- * options, "secure transaction" boilerplate, etc. Taking the first CAP
- * matches in raw DOM order meant that chrome, not reviews, filled the
- * entire 60-item cap on a real test page, and 100% of what got classified
- * was non-review text. The fix keeps the cap (still needed -- a very long
- * page can have hundreds of valid matches) but SCORES candidates instead of
- * taking a naive DOM-order prefix, using two generic, non-site-specific
- * signals before truncating to CAP:
+ * full writeup, including the two dead ends below): a content-heavy
+ * e-commerce page can easily have hundreds of 30-1000 char p/div/span/li
+ * matches before the DOM even reaches the review section -- buy-box
+ * pricing, shipping/returns legal text, gift options, "secure transaction"
+ * boilerplate, etc. Taking the first CAP matches in raw DOM order meant
+ * that chrome, not reviews, filled the entire 60-item cap on the real test
+ * page, and 100% of what got classified was non-review text.
  *
- *   1. Sibling-cluster size: real review/comment lists render as a run of
- *      near-identical siblings (same parent, same tag, same class) repeated
- *      many times; a one-off legal notice or buy-box widget does not. This
- *      is the single strongest signal and is what pulled real review text
- *      into the result on the Amazon test page for the first time.
- *   2. Nearby star-rating text: a review/comment entry is very often
- *      rendered right next to a rating readout ("4 out of 5 stars",
- *      "4.5/5", star glyphs); a product blurb or legal notice almost never
- *      is. Checked on the candidate and a couple of ancestor levels.
+ * The fix keeps the cap (still needed -- a very long page can have hundreds
+ * of valid matches) but SCORES candidates instead of taking a naive
+ * DOM-order prefix, on one generic, non-site-specific signal:
  *
- * A third, cheap filter runs before scoring: candidates that are either
+ *   Sibling clustering (binary, not magnitude): does this element belong to
+ *   a run of 2+ near-identical siblings (same parent, same tag, same
+ *   class)? A one-off legal notice or buy-box widget renders alone;
+ *   review/comment entries, product bullets, and a long article's own
+ *   paragraphs all render as part of such a run.
+ *
+ * Two refinements that sounded reasonable were tried against the real test
+ * page and empirically backfired, so they were deliberately left out:
+ *
+ *   - Weighting by cluster SIZE (not just membership) pulled real review
+ *     text into the result, but badly regressed prose pages like Wikipedia
+ *     articles: a several-hundred-item reference/citation list is *also* a
+ *     tight sibling cluster, and its raw size swamped the (smaller, but
+ *     earlier) article paragraphs for the CAP slots. Binary clustering
+ *     avoids this: it still deprioritizes isolated one-off chrome below any
+ *     clustered content, without letting one giant list outrank every other
+ *     clustered list purely by size.
+ *   - A bonus for sitting near star-rating text ("4 out of 5 stars", star
+ *     glyphs) sounded like a strong, generic "this is a review" signal, but
+ *     on the real Amazon page it mostly fired on sponsored "related
+ *     products" carousel cards -- a completely ordinary shelf-of-products
+ *     UI pattern shows a star rating next to *every* item, not just actual
+ *     reviews -- which pulled unrelated product ads into the result instead
+ *     of suppressing them. Dropped for being unreliable on real pages, not
+ *     merely because it was Amazon-specific (it isn't).
+ *
+ * DOM order remains the tiebreaker within each score tier, which is what
+ * keeps this safe for non-review pages (prose articles, forums): the lead
+ * content of a page overwhelmingly precedes its footnotes/citations/footer
+ * links in DOM order, so once isolated chrome is deprioritized, ties within
+ * "clustered content" still resolve in the page's own natural reading order.
+ *
+ * A second, cheap filter runs before scoring: candidates that are either
  * mostly non-letter characters (pricing tables, quantity pickers, raw JSON
  * blobs) or contain an unresolved template placeholder ("${...}", "%foo%")
  * are dropped outright -- these are UI chrome shapes, not prose, on any
@@ -61,9 +84,6 @@ function scanPageForReviewLikeText() {
   const CAP = 60;
   const MIN_LETTER_RATIO = 0.6;
   const TEMPLATE_ARTIFACT_RE = /\$\{|%[A-Za-z]\w*%/;
-  // "4 out of 5 stars", "4.5/5", "4.5 out of 5", star glyphs, etc.
-  const STAR_RATING_RE = /\b[0-5](?:\.\d)?\s*(?:\/\s*5\b|out of\s*5\b)|[★☆]/i;
-  const RATING_PROXIMITY_HOPS = 2; // self + this many ancestor levels
 
   function letterRatio(text) {
     let letters = 0;
@@ -78,15 +98,6 @@ function scanPageForReviewLikeText() {
 
   function looksLikeUiChrome(text) {
     return TEMPLATE_ARTIFACT_RE.test(text) || letterRatio(text) < MIN_LETTER_RATIO;
-  }
-
-  function hasNearbyRatingSignal(el) {
-    let node = el;
-    for (let hop = 0; hop <= RATING_PROXIMITY_HOPS && node; hop++) {
-      if (STAR_RATING_RE.test(node.textContent || "")) return true;
-      node = node.parentElement;
-    }
-    return false;
   }
 
   // Sibling-cluster signature: same parent element + same tag + same class
@@ -118,24 +129,18 @@ function scanPageForReviewLikeText() {
     seen.add(text);
     const sig = siblingSignature(el);
     clusterSizes.set(sig, (clusterSizes.get(sig) || 0) + 1);
-    rawCandidates.push({
-      text,
-      sig,
-      domOrder: domOrder++,
-      ratingSignal: hasNearbyRatingSignal(el),
-    });
+    rawCandidates.push({ text, sig, domOrder: domOrder++ });
   }
 
   if (rawCandidates.length > CAP) {
     // Only worth ranking once there's more than CAP to choose from --
     // below that everything is kept anyway and order doesn't matter.
+    // Binary membership in a sibling cluster (>=2) is the only score
+    // component -- see the big comment above for why a bonus proportional
+    // to cluster size, and a nearby-star-rating bonus, were both tried and
+    // dropped after real-page testing.
     for (const c of rawCandidates) {
-      // The rating-proximity bonus dominates (reviews/comments rendered
-      // next to a star readout are about as strong a signal as this
-      // heuristic can get); sibling-cluster size is the tiebreaker that
-      // separates "a list of UGC entries" from "a one-off blurb" when no
-      // rating text is nearby.
-      c.score = (c.ratingSignal ? 1000 : 0) + clusterSizes.get(c.sig);
+      c.score = clusterSizes.get(c.sig) >= 2 ? 1 : 0;
     }
     rawCandidates.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.domOrder - b.domOrder));
   }
