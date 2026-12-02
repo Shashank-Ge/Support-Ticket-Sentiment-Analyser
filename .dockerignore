@@ -1,0 +1,25 @@
+# No Docker build currently uses the true repo root as its context (both
+# services in PROJECT/docker-compose.yml build from PROJECT/ or
+# PROJECT/frontend/ -- see PROJECT/.dockerignore and
+# PROJECT/frontend/.dockerignore for the ones that actually apply). Kept
+# here defensively, mirroring the repo's own .gitignore, in case that ever
+# changes. See Challenges and Caveats/65.
+
+PROJECT/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+PROJECT/backend/saved_models/bert/
+PROJECT/backend/saved_models/bert_onnx/
+PROJECT/backend/saved_models/bert_checkpoint/
+PROJECT/logs/
+PROJECT/backend/*.log
+PROJECT/frontend/node_modules/
+PROJECT/frontend/dist/
+PROJECT/frontend/.vite/
+.git/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

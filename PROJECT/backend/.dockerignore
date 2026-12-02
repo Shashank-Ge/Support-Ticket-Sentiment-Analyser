@@ -1,0 +1,17 @@
+# Defensive: the backend image is actually built with context=PROJECT/ (see
+# ../.dockerignore), not context=backend/ -- docker-compose.yml's backend
+# service sets `context: .` relative to this file's parent directory. This
+# file only matters if someone builds directly with `-f Dockerfile .` from
+# inside backend/ instead of the documented
+# `docker build -f backend/Dockerfile -t sentiment-api .` from PROJECT/.
+# See Challenges and Caveats/65.
+
+__pycache__/
+*.pyc
+.pytest_cache/
+
+saved_models/bert/
+saved_models/bert_onnx/
+saved_models/bert_checkpoint/
+*.log
+.env

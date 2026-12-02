@@ -1,0 +1,31 @@
+# Build context for the backend image (docker-compose.yml's backend service
+# uses `context: .` -- this directory, PROJECT/, not PROJECT/backend/).
+# Keeps `docker compose build` from sending multi-hundred-MB files and dev
+# junk to the daemon. See Challenges and Caveats/65.
+
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Heavy / regenerated BERT artifacts -- same exclusions as the repo's own
+# .gitignore. tfidf_pipeline.pkl and metrics_report.json are NOT excluded:
+# backend/Dockerfile bakes them in on purpose so the image can serve the
+# TF-IDF baseline before backend/saved_models/ is volume-mounted at runtime.
+backend/saved_models/bert/
+backend/saved_models/bert_onnx/
+backend/saved_models/bert_checkpoint/
+
+logs/
+backend/*.log
+
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+.git/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

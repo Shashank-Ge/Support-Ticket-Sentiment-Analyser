@@ -42,11 +42,15 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      # Vite inlines env vars into the bundle at BUILD time, not runtime --
+      # setting VITE_API_BASE_URL under `environment:` below has no effect
+      # on the already-built static files. Must be a build arg instead; see
+      # Challenges and Caveats/65.
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
     container_name: sentiment-frontend
     ports:
       - "3000:3000"
-    environment:
-      - VITE_API_BASE_URL=http://localhost:8000/api/v1
     depends_on:
       backend:
         condition: service_healthy

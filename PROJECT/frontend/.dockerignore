@@ -1,0 +1,15 @@
+# Build context for the frontend image (docker-compose.yml's frontend
+# service uses `context: ./frontend`). The Dockerfile's build stage does
+# `COPY . .` -- without this file that pulls node_modules/ and .git/ into
+# the build context on every build. See Challenges and Caveats/65.
+
+node_modules/
+dist/
+.vite/
+.git/
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
