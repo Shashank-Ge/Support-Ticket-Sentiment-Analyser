@@ -85,6 +85,20 @@ step 3 (e.g. `https://your-project.vercel.app`) and redeploy. Until this is
 set, the deployed frontend's requests will be blocked by the backend's CORS
 policy -- it only trusts `localhost:3000` by default (see `backend/config.py`).
 
+## 5. Optional: enable AI-polished Insights
+
+`POST /api/v1/insights` works correctly with zero setup -- root-cause themes,
+the priority grid, and appreciation points are all computed offline for free
+(`backend/insights.py`). Setting `GROQ_API_KEY` additionally asks an LLM to
+polish that same data into better prose and more specific fixes (see
+`backend/llm_polish.py`); skip this section entirely if that's not needed.
+
+1. Get a free key (no credit card) at [console.groq.com](https://console.groq.com) -> **API Keys** -> **Create API Key**.
+2. Render dashboard -> the backend service -> **Environment** -> add `GROQ_API_KEY`.
+3. Redeploy. The key never reaches the frontend or the extension -- both
+   call *this* backend's `/insights` endpoint, never Groq directly.
+4. Verify: `curl -X POST https://<your-service>.onrender.com/api/v1/insights -d '{"results":[...]}' -H "Content-Type: application/json"` and check `"ai_polished": true` in the response.
+
 ## What "done" looks like
 
 - `https://<your-project>.vercel.app` loads the dashboard

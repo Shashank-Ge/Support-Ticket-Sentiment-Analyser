@@ -20,6 +20,7 @@ import {
   Table2,
   UploadCloud,
 } from 'lucide-react';
+import InsightsReport from '../components/InsightsReport';
 import ModelSelector from '../components/ModelSelector';
 import SentimentPie from '../components/charts/SentimentPie';
 import {
@@ -32,7 +33,7 @@ import {
   Spinner,
   StatTile,
 } from '../components/ui';
-import { computeSummary, predictBatch } from '../services/api';
+import { computeSummary, getInsights, predictBatch } from '../services/api';
 import { usePredictions } from '../context/PredictionsContext';
 import { buildResultsCsv, downloadCsv, parseTicketCsv, timestampedFilename } from '../lib/csv';
 import { duration, modelLabel, truncate } from '../lib/format';
@@ -50,6 +51,9 @@ export default function Bulk() {
   const [elapsedMs, setElapsedMs] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [insights, setInsights] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState(null);
 
   const inputRef = useRef(null);
   const { addRecords } = usePredictions();
@@ -65,7 +69,27 @@ export default function Bulk() {
     setElapsedMs(null);
     setError(null);
     setNotice(null);
+    setInsights(null);
+    setInsightsLoading(false);
+    setInsightsError(null);
     if (inputRef.current) inputRef.current.value = '';
+  }, []);
+
+  // Fire-and-render-separately: the Insights panel never blocks or fails the
+  // core batch result the page already has, since it's a secondary summary
+  // call over results the user can already see and export.
+  const loadInsights = useCallback(async (collectedResults) => {
+    setInsights(null);
+    setInsightsError(null);
+    setInsightsLoading(true);
+    try {
+      const data = await getInsights(collectedResults);
+      setInsights(data);
+    } catch (err) {
+      setInsightsError(err.message);
+    } finally {
+      setInsightsLoading(false);
+    }
   }, []);
 
   const handleFile = useCallback(
@@ -124,6 +148,7 @@ export default function Bulk() {
         toast.success(`Classified ${collected.length} tickets`, {
           description: `${computeSummary(collected).positive_percentage}% positive · ${modelLabel(model)}`,
         });
+        loadInsights(collected);
       } catch (err) {
         setError(
           `${err.message}${
@@ -134,11 +159,12 @@ export default function Bulk() {
         if (collected.length) {
           setSummary(computeSummary(collected));
           addRecords(collected, { source: 'bulk' });
+          loadInsights(collected);
         }
         setStatus('error');
       }
     },
-    [model, addRecords],
+    [model, addRecords, loadInsights],
   );
 
   const onDrop = (e) => {
@@ -225,7 +251,7 @@ export default function Bulk() {
               <p className="mt-1 text-xs text-ink-muted">
                 {file
                   ? `${(file.size / 1024).toFixed(1)} KB`
-                  : 'or click to browse — up to 1,000 rows'}
+                  : 'or click to browse — up to 5,000 rows'}
               </p>
               <input
                 ref={inputRef}
@@ -346,6 +372,16 @@ export default function Bulk() {
             hint={elapsedMs ? `${duration(elapsedMs)} wall clock` : 'per ticket'}
           />
         </div>
+      ) : null}
+
+      {/* ---- Actionable insights ---- */}
+      {summary ? (
+        <InsightsReport
+          insights={insights}
+          loading={insightsLoading}
+          error={insightsError}
+          onRetry={() => loadInsights(results)}
+        />
       ) : null}
 
       {/* ---- Results table ---- */}

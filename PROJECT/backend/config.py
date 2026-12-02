@@ -48,6 +48,18 @@ ALLOWED_ORIGINS = [
 MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", "100"))
 MAX_TEXT_LENGTH = int(os.getenv("MAX_TEXT_LENGTH", "5000"))
 
+# Separate, much larger cap for POST /api/v1/insights. MAX_BATCH_SIZE above
+# governs a single /predict or /batch call (one BERT forward pass), which
+# stays small so that call stays fast -- the frontend/extension already
+# chunk a big CSV into many /batch calls of <=MAX_BATCH_SIZE each. /insights
+# is different: it runs once over the WHOLE classified set at the end (pure
+# CPU text clustering, no model inference), so it is sized for "a company's
+# actual review volume" rather than "one inference request". backend/
+# insights.py switches its clustering algorithm automatically above
+# SIMILARITY_CLUSTER_MAX_DOCS so this stays safe on a free-tier host even
+# at the top of this range.
+MAX_INSIGHTS_SIZE = int(os.getenv("MAX_INSIGHTS_SIZE", "20000"))
+
 # Rate limit: 100 requests per 60 seconds per client IP -> HTTP 429.
 RATE_LIMIT_REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", "100"))
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
@@ -125,3 +137,25 @@ BERT_SPACE_TIMEOUT_SECONDS = float(os.getenv("BERT_SPACE_TIMEOUT_SECONDS", "60")
 # (if someone has a paid Space) still wins if both happen to be set -- see
 # model_registry.py's load order.
 BERT_ONNX_REPO_ID = os.getenv("BERT_ONNX_REPO_ID", "")
+
+# ---------------------------------------------------------------------------
+# Insights report AI polish (optional) -- see backend/insights.py and
+# backend/llm_polish.py
+# ---------------------------------------------------------------------------
+# POST /api/v1/insights always returns real, correct theme data computed
+# offline (TF-IDF theme clustering, zero cost, zero network). This section
+# is purely optional: when GROQ_API_KEY is set, that data is additionally
+# sent to an LLM to be rewritten as polished prose. Leave unset and the
+# endpoint still works correctly -- it just returns the deterministic text
+# and reports `ai_polished: false` so the frontend can show an "Offline
+# themes" badge instead of "AI-enhanced".
+#
+# Defaults point at Groq's free tier (no credit card required, OpenAI-
+# compatible chat-completions API). Gemini's and OpenRouter's OpenAI-compat
+# endpoints both also work here -- just point GROQ_BASE_URL/GROQ_MODEL at
+# them and set GROQ_API_KEY to that provider's key. The variable names stay
+# "GROQ_*" because that is the default provider, not because the code is
+# tied to it.
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")

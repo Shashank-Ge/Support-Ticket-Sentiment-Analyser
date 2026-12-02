@@ -247,6 +247,28 @@ export function computeSummary(results) {
   };
 }
 
+/**
+ * POST /insights — summarize an already-classified batch into root-cause
+ * themes and prioritized action items (see backend/insights.py). Takes the
+ * same `results` a /batch call already produced — no re-inference, so this
+ * is safe to call right after predictBatch() without re-sending raw text
+ * through the model again.
+ */
+export async function getInsights(results) {
+  const payload = results.map((r) => ({
+    text: r.text,
+    label: r.label,
+    label_id: r.labelId ?? (r.label === 'Positive' ? 1 : 0),
+    confidence: r.confidence,
+  }));
+  // Generous timeout: this runs once over the WHOLE classified batch (up to
+  // thousands of rows) plus an optional LLM-polish round trip, unlike a
+  // single /batch chunk.
+  return request(() =>
+    client.post('/insights', { results: payload }, { timeout: 120_000 }),
+  );
+}
+
 /** GET /metrics — BERT vs TF-IDF evaluation report. */
 export async function getMetrics() {
   return request(() => client.get('/metrics'));
@@ -296,6 +318,7 @@ export async function explainLime(text, model = 'bert', numFeatures = 6) {
 export default {
   predictText,
   predictBatch,
+  getInsights,
   getMetrics,
   checkHealth,
   login,

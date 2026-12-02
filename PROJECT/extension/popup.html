@@ -100,6 +100,29 @@
         <h2 class="examples__heading">Highest-confidence examples</h2>
         <ul id="examples-list" class="examples"></ul>
 
+        <!-- Actionable insights -- omitted entirely (via [hidden]) when the
+             scan has no negative or positive text to summarize, or when the
+             secondary /insights call failed (the core scan above still
+             works either way). -->
+        <section id="insights-section" class="insights" hidden>
+          <p id="insights-provenance" class="insights__provenance">Offline themes</p>
+
+          <h2 class="theme-section__heading">Critical &amp; urgent &mdash; act now</h2>
+          <ul id="insights-critical-urgent" class="theme-list"></ul>
+
+          <h2 class="theme-section__heading">Critical, not urgent &mdash; schedule it</h2>
+          <ul id="insights-critical-not-urgent" class="theme-list"></ul>
+
+          <h2 class="theme-section__heading">Urgent, minor &mdash; someone's blocked</h2>
+          <ul id="insights-urgent-minor" class="theme-list"></ul>
+
+          <h2 class="theme-section__heading">Low priority</h2>
+          <ul id="insights-low-priority" class="theme-list"></ul>
+
+          <h2 class="theme-section__heading">Appreciation points</h2>
+          <ul id="insights-appreciation" class="theme-list"></ul>
+        </section>
+
         <button id="rescan-btn" class="btn btn--secondary">Scan again</button>
       </section>
     </main>

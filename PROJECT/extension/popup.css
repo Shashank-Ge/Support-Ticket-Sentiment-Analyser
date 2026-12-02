@@ -18,6 +18,8 @@
   --positive-bright: #10b981;
   --negative: #f43f5e;
   --negative-bright: #fb7185;
+  --amber: #d97706;
+  --amber-bright: #f59e0b;
 
   --radius-sm: 0.5rem;
   --radius: 0.875rem;
@@ -360,6 +362,122 @@ body {
 .example__confidence {
   font-size: 11px;
   color: var(--ink-muted);
+}
+
+/* Insights (root causes / action items / appreciation) */
+.insights {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.insights__provenance {
+  align-self: flex-start;
+  margin: 10px 0 0;
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
+}
+
+.theme-section__heading {
+  align-self: flex-start;
+  margin: 14px 0 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.theme-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.theme {
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.theme--critical_urgent {
+  border-left-color: var(--negative-bright);
+}
+
+.theme--critical_not_urgent {
+  border-left-color: var(--amber-bright);
+}
+
+.theme--urgent_minor {
+  border-left-color: var(--brand-soft);
+}
+
+.theme--low_priority {
+  border-left-color: var(--ink-faint);
+}
+
+.theme--appreciation {
+  border-left-color: var(--positive-bright);
+}
+
+.theme__meta {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.theme__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.theme__label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.theme__pct {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.theme__summary {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.theme__action {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.theme-empty {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--ink-faint);
+  font-size: 11.5px;
 }
 
 #rescan-btn {

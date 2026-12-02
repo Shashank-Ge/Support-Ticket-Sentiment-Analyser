@@ -44,8 +44,113 @@ function showLoadingProgress(chunkIndex, chunkTotal) {
 
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * 50; // r=50 in popup.html's <svg>
 
+/**
+ * Builds one <li class="theme"> for a theme, matching backend/insights.py's
+ * ThemeOut shape ({label, pct_of_label, pct_of_total, summary, action,
+ * critical, urgent, quadrant}). Text content is set via DOM APIs, not
+ * innerHTML interpolation, for the same reason renderResults() below does
+ * it for scraped page text: it must never be interpreted as HTML.
+ */
+function buildThemeItem(theme, tone, { showAction = false } = {}) {
+  const li = document.createElement("li");
+  li.className = `theme theme--${tone}`;
+
+  const top = document.createElement("div");
+  top.className = "theme__top";
+  const label = document.createElement("p");
+  label.className = "theme__label";
+  label.textContent = theme.label;
+  const pct = document.createElement("span");
+  pct.className = "theme__pct";
+  pct.textContent = `${Math.round(theme.pct_of_label * 100)}%`;
+  top.append(label, pct);
+  li.appendChild(top);
+
+  const meta = document.createElement("p");
+  meta.className = "theme__meta";
+  const plural = theme.count === 1 ? "review" : "reviews";
+  meta.textContent = `${theme.count} ${plural} · ${(theme.pct_of_total * 100).toFixed(1)}% of all`;
+  li.appendChild(meta);
+
+  const summary = document.createElement("p");
+  summary.className = "theme__summary";
+  summary.textContent = theme.summary;
+  li.appendChild(summary);
+
+  if (showAction && theme.action) {
+    const action = document.createElement("p");
+    action.className = "theme__action";
+    action.textContent = `Suggested fix: ${theme.action}`;
+    li.appendChild(action);
+  }
+
+  return li;
+}
+
+function renderThemeList(listEl, themes, tone, options) {
+  listEl.innerHTML = "";
+  if (!themes || themes.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "theme-empty";
+    empty.textContent = "Nothing to flag here.";
+    listEl.appendChild(empty);
+    return;
+  }
+  for (const theme of themes) {
+    listEl.appendChild(buildThemeItem(theme, tone, options));
+  }
+}
+
+function renderInsights(insights) {
+  const section = document.getElementById("insights-section");
+
+  // No insights at all (secondary call failed, or nothing to summarize --
+  // backend returns empty lists rather than omitting the field, but a
+  // failed fetch leaves this null) -- hide the whole section rather than
+  // show empty panels with no explanation.
+  if (!insights) {
+    section.hidden = true;
+    return;
+  }
+
+  section.hidden = false;
+  document.getElementById("insights-provenance").textContent = insights.ai_polished
+    ? "AI-enhanced"
+    : "Offline themes";
+
+  renderThemeList(
+    document.getElementById("insights-critical-urgent"),
+    insights.critical_urgent,
+    "critical_urgent",
+    { showAction: true },
+  );
+  renderThemeList(
+    document.getElementById("insights-critical-not-urgent"),
+    insights.critical_not_urgent,
+    "critical_not_urgent",
+    { showAction: true },
+  );
+  renderThemeList(
+    document.getElementById("insights-urgent-minor"),
+    insights.urgent_minor,
+    "urgent_minor",
+    { showAction: true },
+  );
+  renderThemeList(
+    document.getElementById("insights-low-priority"),
+    insights.low_priority,
+    "low_priority",
+    { showAction: true },
+  );
+  renderThemeList(
+    document.getElementById("insights-appreciation"),
+    insights.appreciation_points,
+    "appreciation",
+  );
+}
+
 function renderResults(data) {
-  const { results, summary } = data;
+  const { results, summary, insights } = data;
 
   const positivePct = summary.total ? summary.positive_percentage : 0;
   document.getElementById("donut-pct").textContent = `${Math.round(positivePct)}%`;
@@ -90,6 +195,7 @@ function renderResults(data) {
     list.appendChild(li);
   }
 
+  renderInsights(insights);
   showView("results");
 }
 

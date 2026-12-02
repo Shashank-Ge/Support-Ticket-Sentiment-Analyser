@@ -51,6 +51,35 @@ Up to 100 texts at once.
   "model_used": "bert", "total_processing_time_ms": 387 }
 ```
 
+### `POST /insights`
+Summarizes an already-classified batch (the `results` array from `/batch`, or
+an extension scan) into root-cause themes, a 2x2 priority grid, and
+appreciation points. No re-inference happens here -- pure CPU text
+clustering (`backend/insights.py`), always free, always correct. Accepts up
+to `MAX_INSIGHTS_SIZE` (default 20,000) rows -- sized for a real company's
+review volume, not one inference call. If `GROQ_API_KEY` is configured
+(see `backend/.env.example`), the returned text is additionally polished by
+an LLM into better prose and more specific fixes; `ai_polished` says whether
+that happened. Either way the counts/percentages/quotes are identical --
+polish only touches wording, never invents a fact.
+```json
+// Request
+{ "results": [ { "text": "App crashed at checkout", "label": "Negative", "label_id": 0, "confidence": 0.95 }, ... ] }
+
+// Response
+{ "negative_themes": [ { "id": 0, "label": "checkout crash", "count": 12,
+      "pct_of_label": 0.24, "pct_of_total": 0.18, "avg_confidence": 0.93,
+      "examples": ["App crashed at checkout", "..."],
+      "critical": true, "urgent": true, "quadrant": "critical_urgent",
+      "summary": "...", "action": "..." }, ... ],
+  "critical_urgent": [ /* same shape, filtered */ ],
+  "critical_not_urgent": [ /* ... */ ],
+  "urgent_minor": [ /* ... */ ],
+  "low_priority": [ /* ... */ ],
+  "appreciation_points": [ /* same shape; critical/urgent/quadrant/action are null */ ],
+  "negative_total": 50, "positive_total": 50, "ai_polished": true }
+```
+
 ### `GET /metrics`
 BERT vs TF-IDF evaluation comparison, read live from `metrics_report.json`.
 ```json

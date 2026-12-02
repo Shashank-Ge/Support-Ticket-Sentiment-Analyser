@@ -9,7 +9,12 @@
  */
 import Papa from 'papaparse';
 
-export const MAX_ROWS = 1000;
+// Raised from the original 1,000 so a company's real review volume (low
+// thousands) fits in one upload -- classification itself already loops in
+// CHUNK_SIZE-sized /batch calls regardless of total file size, and
+// POST /api/v1/insights (backend/config.py's MAX_INSIGHTS_SIZE) accepts up
+// to 20,000 already-classified rows in one call.
+export const MAX_ROWS = 5000;
 
 /**
  * Parse a CSV File into a list of ticket strings.

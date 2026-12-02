@@ -31,6 +31,16 @@ Both are served behind one REST API; a React dashboard lets you analyze single
 tickets, bulk-upload a CSV of tickets, watch sentiment trends, and read the formal
 evaluation comparing the two models.
 
+Beyond the raw positive/negative split, bulk analysis (and the Chrome extension's
+page scan) also run an **actionable insights** pass: negative tickets are clustered
+into root-cause issues and triaged into a 2x2 priority grid (critical & urgent /
+critical, not urgent / urgent, minor / low priority), each with a real percentage
+share and a suggested fix, while positive tickets are summarized into appreciation
+points — what's actually working. The clustering itself (TF-IDF + similarity, or
+MiniBatchKMeans at larger scale) is free and runs offline; an optional free-tier
+Groq key (`GROQ_API_KEY`, see `backend/.env.example`) additionally polishes the
+wording via an LLM without ever inventing facts not already in the data.
+
 Grounding paper: Devlin et al., *BERT: Pre-training of Deep Bidirectional
 Transformers for Language Understanding*, NAACL 2019.
 
@@ -139,6 +149,7 @@ Base URL: `http://localhost:8000/api/v1`
 |---|---|---|
 | `/predict` | POST | Single-text sentiment prediction |
 | `/batch` | POST | Up to 100 texts at once |
+| `/insights` | POST | Root-cause themes, 2x2 priority grid, appreciation points for an already-classified batch (up to 20,000 rows) |
 | `/metrics` | GET | BERT vs TF-IDF evaluation comparison |
 | `/health` | GET | Model-loaded status check |
 | `/auth/login` | POST | Demo JWT login (`admin` / `password123`) |

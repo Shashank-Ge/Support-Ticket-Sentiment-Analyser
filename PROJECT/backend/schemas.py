@@ -15,7 +15,7 @@ from enum import Enum
 
 from pydantic import BaseModel, Field, field_validator
 
-from backend.config import MAX_BATCH_SIZE, MAX_TEXT_LENGTH
+from backend.config import MAX_BATCH_SIZE, MAX_INSIGHTS_SIZE, MAX_TEXT_LENGTH
 
 
 class ModelChoice(str, Enum):
@@ -215,6 +215,75 @@ class BatchResponse(BaseModel):
     summary: BatchSummary
     model_used: str
     total_processing_time_ms: int
+
+
+# ---------------------------------------------------------------------------
+# POST /api/v1/insights
+# ---------------------------------------------------------------------------
+class InsightsRequest(BaseModel):
+    """Takes already-classified results (from /batch or an extension scan) --
+    no re-inference happens here, this endpoint only summarises a batch the
+    caller already classified. Sized for a company's real review volume
+    (thousands of rows), not for a single inference call -- see
+    MAX_INSIGHTS_SIZE in backend/config.py.
+    """
+
+    results: list[BatchResultItem] = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_INSIGHTS_SIZE,
+        description=(
+            f"1-{MAX_INSIGHTS_SIZE} already-classified items, e.g. the `results` array from a /batch response."
+        ),
+    )
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "results": [
+                    {"text": "Great service!", "label": "Positive", "label_id": 1, "confidence": 0.97},
+                    {"text": "App crashed during checkout", "label": "Negative", "label_id": 0, "confidence": 0.95},
+                ]
+            }
+        }
+    }
+
+
+class ThemeOut(BaseModel):
+    id: int
+    label: str = Field(..., description="The keyword/phrase that defines this theme.")
+    count: int
+    pct_of_label: float = Field(..., description="Share (0.0-1.0) of that label's (negative/positive) total.")
+    pct_of_total: float = Field(..., description="Share (0.0-1.0) of ALL classified items, both labels combined.")
+    avg_confidence: float
+    examples: list[str] = Field(..., description="1-3 representative ticket quotes, truncated.")
+    critical: bool = Field(False, description="High business impact (fraud, data loss, security, or a widespread pattern). Negative themes only.")
+    urgent: bool = Field(False, description="Time-sensitive, can't wait (active outage, no response). Negative themes only.")
+    quadrant: str | None = Field(
+        None,
+        description=(
+            '"critical_urgent" | "critical_not_urgent" | "urgent_minor" | "low_priority" for negative '
+            "themes; null for appreciation themes."
+        ),
+    )
+    summary: str = Field(..., description="One-sentence root-cause (or appreciation) description.")
+    action: str | None = Field(
+        None, description="Suggested fix for the support team; null for appreciation themes."
+    )
+
+
+class InsightsResponse(BaseModel):
+    negative_themes: list[ThemeOut] = Field(..., description="Every extracted negative issue, unfiltered.")
+    critical_urgent: list[ThemeOut] = Field(..., description="Needs attention right now.")
+    critical_not_urgent: list[ThemeOut] = Field(..., description="Real business impact, can be scheduled.")
+    urgent_minor: list[ThemeOut] = Field(..., description="Someone's actively blocked, but low severity.")
+    low_priority: list[ThemeOut] = Field(..., description="Worth knowing, not worth acting on today.")
+    appreciation_points: list[ThemeOut] = Field(..., description="Themes drawn from positive tickets.")
+    negative_total: int
+    positive_total: int
+    ai_polished: bool = Field(
+        ..., description="True if an LLM rewrote the theme text; false if GROQ_API_KEY was unset or the call failed."
+    )
 
 
 # ---------------------------------------------------------------------------

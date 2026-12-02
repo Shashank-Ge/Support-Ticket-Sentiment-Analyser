@@ -35,6 +35,7 @@
 
 const API_BASE = "https://sentiment-classifier-api-ubgz.onrender.com/api/v1";
 const BATCH_ENDPOINT = `${API_BASE}/batch`;
+const INSIGHTS_ENDPOINT = `${API_BASE}/insights`;
 // The backend's own hard cap is 100 (MAX_BATCH_SIZE in backend/config.py),
 // but we chunk well below that: BERT inference time scales with how many
 // texts are in one request, and a single request holding too many
@@ -92,25 +93,27 @@ function safeRespond(sendResponse, payload) {
 }
 
 /**
- * POSTs one chunk of texts to /batch and returns the parsed JSON.
- * Throws a descriptive Error on timeout, network failure, or a non-2xx
- * response so the caller can show the right message in the popup.
+ * POSTs `body` to `url` and returns the parsed JSON. Throws a descriptive
+ * Error on timeout, network failure, or a non-2xx response so the caller
+ * can show the right message in the popup.
  *
  * Retries transient gateway errors (502/503/504) a couple of times with a
  * short backoff -- these show up on Render's free tier under cold start or
  * momentary load, and a blind retry resolves most of them without the user
- * ever seeing a failure.
+ * ever seeing a failure. Shared by both /batch (classifyChunk) and
+ * /insights (fetchInsights) -- same server, same free-tier cold-start
+ * failure modes.
  */
-async function classifyChunk(texts, attempt = 1) {
+async function postJson(url, body, attempt = 1) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), COLD_START_TIMEOUT_MS);
 
   let response;
   try {
-    response = await fetch(BATCH_ENDPOINT, {
+    response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texts, model: "bert" }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
   } catch (err) {
@@ -127,13 +130,13 @@ async function classifyChunk(texts, attempt = 1) {
   if (!response.ok) {
     if (TRANSIENT_STATUSES.has(response.status) && attempt < MAX_ATTEMPTS) {
       await sleep(1500 * attempt);
-      return classifyChunk(texts, attempt + 1);
+      return postJson(url, body, attempt + 1);
     }
 
     let detail = "";
     try {
-      const body = await response.json();
-      detail = body && body.detail ? ` -- ${body.detail}` : "";
+      const data = await response.json();
+      detail = data && data.detail ? ` -- ${data.detail}` : "";
     } catch {
       /* response wasn't JSON; ignore */
     }
@@ -141,6 +144,21 @@ async function classifyChunk(texts, attempt = 1) {
   }
 
   return response.json();
+}
+
+function classifyChunk(texts, attempt = 1) {
+  return postJson(BATCH_ENDPOINT, { texts, model: "bert" }, attempt);
+}
+
+/**
+ * Summarizes already-classified `results` into root-cause themes and
+ * priority actions (backend/insights.py). Deliberately not allowed to fail
+ * the whole scan: callers should catch and continue with `insights: null`,
+ * since the donut/examples the user came for are already in hand by the
+ * time this runs.
+ */
+function fetchInsights(results) {
+  return postJson(INSIGHTS_ENDPOINT, { results });
 }
 
 /**
@@ -211,6 +229,17 @@ async function runClassification(texts, tabId, sendResponse) {
       setScanState(tabId, { chunkIndex });
       setBadge(tabId, `${chunkIndex}/${total}`, "#6366f1");
     });
+
+    // Secondary, best-effort call: never lets an insights failure turn an
+    // otherwise-successful scan into an error state. The donut/examples the
+    // user came for are already in `data` regardless of how this goes.
+    try {
+      data.insights = await fetchInsights(data.results);
+    } catch (err) {
+      console.warn("Insights summary failed (scan itself still succeeded):", err);
+      data.insights = null;
+    }
+
     await setScanState(tabId, { status: "done", data, completedAt: Date.now() });
     setBadge(tabId, "✓", "#059669"); // checkmark
     safeRespond(sendResponse, { ok: true, data });
