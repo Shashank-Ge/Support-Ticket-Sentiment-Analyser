@@ -1,0 +1,367 @@
+/* Obsidian palette, lifted directly from PROJECT/frontend/src/design/tokens.js
+   so the extension popup reads as part of the same product. */
+:root {
+  --canvas: #0a0a0c;
+  --surface: #131316;
+  --surface-raised: #1c1c20;
+  --ink: #f5f5f7;
+  --ink-muted: #9d9da6;
+  --ink-faint: #68686f;
+  --hairline: rgba(245, 245, 247, 0.07);
+  --hairline-strong: rgba(245, 245, 247, 0.14);
+
+  --brand: #6366f1;
+  --brand-hover: #4f46e5;
+  --brand-soft: #818cf8;
+
+  --positive: #059669;
+  --positive-bright: #10b981;
+  --negative: #f43f5e;
+  --negative-bright: #fb7185;
+
+  --radius-sm: 0.5rem;
+  --radius: 0.875rem;
+  --radius-lg: 1.25rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Without this, `.view { display: flex }` below has the same specificity as
+   the browser's built-in `[hidden] { display: none }` rule and, being an
+   author style, wins over it -- silently making the `hidden` attribute a
+   no-op and rendering every view stacked on top of each other at once. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  width: 360px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: -apple-system, "Segoe UI", Inter, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.header__mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--positive-bright), var(--negative-bright));
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+
+.header__text h1 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.header__sub {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+#app {
+  padding: 16px;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.blurb {
+  margin: 4px 0 6px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+
+.btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn--primary {
+  background: var(--brand);
+  color: #fff;
+}
+
+.btn--primary:hover {
+  background: var(--brand-hover);
+}
+
+.btn--secondary {
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+  margin-top: 4px;
+}
+
+.btn--secondary:hover {
+  border-color: var(--brand-soft);
+}
+
+/* Loading */
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 8px 0 2px;
+  border-radius: 50%;
+  border: 3px solid var(--hairline-strong);
+  border-top-color: var(--brand);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.loading__sub {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.loading__progress {
+  margin: 2px 0 0;
+  color: var(--brand-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Empty / error */
+.empty__icon,
+.error__icon {
+  font-size: 26px;
+  color: var(--ink-faint);
+}
+
+.error__icon {
+  color: var(--negative-bright);
+}
+
+.empty__title,
+.error__title {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.empty__sub,
+.error__sub {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+/* Results */
+.results__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.donut-wrap {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  flex: none;
+}
+
+.donut {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donut__track {
+  fill: none;
+  stroke: var(--negative);
+  stroke-width: 14;
+}
+
+.donut__seg {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: butt;
+  stroke-dasharray: 0 314.159;
+  transition: stroke-dasharray 0.5s ease;
+}
+
+.donut__seg--positive {
+  stroke: var(--positive-bright);
+}
+
+.donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut__pct {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.donut__label {
+  font-size: 10px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.counts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.count-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.count-row--total {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.dot--positive {
+  background: var(--positive-bright);
+}
+
+.dot--negative {
+  background: var(--negative-bright);
+}
+
+.count-label {
+  flex: 1;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.count-value {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.examples__heading {
+  align-self: flex-start;
+  margin: 16px 0 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.examples {
+  width: 100%;
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.example {
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.example__text {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.example__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.badge--positive {
+  color: var(--positive-bright);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.badge--negative {
+  color: var(--negative-bright);
+  background: rgba(251, 113, 133, 0.14);
+}
+
+.example__confidence {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+#rescan-btn {
+  margin-top: 14px;
+}

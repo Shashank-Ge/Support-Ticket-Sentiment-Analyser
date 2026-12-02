@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Review Sentiment Scanner",
+  "description": "Scans the current page for review-like text and classifies each snippet's sentiment using the Support-Ticket Sentiment Classifier's fine-tuned BERT model.",
+  "version": "1.0.0",
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://sentiment-classifier-api-ubgz.onrender.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

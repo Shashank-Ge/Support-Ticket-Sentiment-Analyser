@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Review Sentiment Scanner</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__mark" aria-hidden="true"></div>
+      <div class="header__text">
+        <h1>Review Sentiment Scanner</h1>
+        <p class="header__sub">Powered by the project's fine-tuned BERT model</p>
+      </div>
+    </header>
+
+    <main id="app">
+      <!-- Idle state -->
+      <section id="view-idle" class="view">
+        <p class="blurb">
+          Scans this page for review-like paragraphs and lines, then classifies
+          each one as positive or negative sentiment using the live BERT API.
+        </p>
+        <button id="scan-btn" class="btn btn--primary">Scan this page</button>
+      </section>
+
+      <!-- Loading state -->
+      <section id="view-loading" class="view" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loading__title">Classifying page text&hellip;</p>
+        <p class="loading__sub">
+          The model runs on a free-tier server that sleeps when idle. Waking it
+          up can take up to a minute on the first scan &mdash; subsequent scans
+          are fast. It's safe to close this popup &mdash; the scan keeps
+          running in the background, and reopening the icon will show the
+          result (and a progress count on the toolbar badge) as soon as it's
+          ready.
+        </p>
+        <p class="loading__progress" id="loading-progress" hidden></p>
+      </section>
+
+      <!-- Empty state -->
+      <section id="view-empty" class="view" hidden>
+        <div class="empty__icon" aria-hidden="true">&#8709;</div>
+        <p class="empty__title">No review-like text found</p>
+        <p class="empty__sub">
+          This page doesn't have any paragraphs or lines between 30 and 1000
+          characters outside the navigation, header, or footer.
+        </p>
+        <button id="empty-rescan-btn" class="btn btn--secondary">Scan again</button>
+      </section>
+
+      <!-- Error state -->
+      <section id="view-error" class="view" hidden>
+        <div class="error__icon" aria-hidden="true">&#9888;</div>
+        <p class="error__title">Something went wrong</p>
+        <p class="error__sub" id="error-message">
+          Couldn't reach the classifier API.
+        </p>
+        <button id="retry-btn" class="btn btn--primary">Retry</button>
+      </section>
+
+      <!-- Results state -->
+      <section id="view-results" class="view" hidden>
+        <div class="results__top">
+          <div class="donut-wrap">
+            <svg class="donut" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="donut__track" cx="60" cy="60" r="50" />
+              <circle
+                id="donut-positive"
+                class="donut__seg donut__seg--positive"
+                cx="60"
+                cy="60"
+                r="50"
+              />
+            </svg>
+            <div class="donut__center">
+              <span id="donut-pct" class="donut__pct">0%</span>
+              <span class="donut__label">positive</span>
+            </div>
+          </div>
+          <div class="counts">
+            <div class="count-row">
+              <span class="dot dot--positive"></span>
+              <span class="count-label">Positive</span>
+              <span id="count-positive" class="count-value">0</span>
+            </div>
+            <div class="count-row">
+              <span class="dot dot--negative"></span>
+              <span class="count-label">Negative</span>
+              <span id="count-negative" class="count-value">0</span>
+            </div>
+            <div class="count-row count-row--total">
+              <span class="count-label">Total scanned</span>
+              <span id="count-total" class="count-value">0</span>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="examples__heading">Highest-confidence examples</h2>
+        <ul id="examples-list" class="examples"></ul>
+
+        <button id="rescan-btn" class="btn btn--secondary">Scan again</button>
+      </section>
+    </main>
+
+    <script src="scraper.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
