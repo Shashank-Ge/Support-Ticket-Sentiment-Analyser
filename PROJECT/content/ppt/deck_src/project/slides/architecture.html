@@ -1,0 +1,8 @@
+<section id="architecture">
+<div class="kicker">Under The Hood</div>
+<h2>System architecture</h2>
+<div style="flex:1; display:flex; align-items:center; justify-content:center; margin-top:24px;">
+<img src="/_blob/467fe0bf148bf85bbb9d6c55c5971f47" alt="System architecture diagram: browser web app and Chrome extension both call the FastAPI backend on Render, which serves ONNX BERT and TF-IDF, pulling BERT weights from Hugging Face Hub; training happens offline on the GLUE SST-2 dataset." style="width:100%; height:auto; max-height:780px; object-fit:contain; border-radius:16px; border:1px solid var(--raised);">
+</div>
+<aside>Walk left to right: client layer, API layer, model layer, weight storage, then the offline training box at the bottom.</aside>
+</section>

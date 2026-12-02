@@ -1,0 +1,26 @@
+<section id="caveats">
+<div class="kicker">Honest Engineering</div>
+<h2>Challenges &amp; caveats — documented, not hidden</h2>
+<div class="list-item">
+<div class="dot"></div>
+<div>
+<h3>CPU-only training, no GPU</h3>
+<p>Full-spec fine-tuning (67k rows &times; 3 epochs) measured at ~12h on this machine, not a guess.</p>
+</div>
+</div>
+<div class="list-item">
+<div class="dot"></div>
+<div>
+<h3>Free-tier hosting forced a pivot</h3>
+<p>Hugging Face made free CPU Spaces PRO-only mid-project; fixed by quantizing BERT to ONNX and serving it directly from Render instead.</p>
+</div>
+</div>
+<div class="list-item">
+<div class="dot"></div>
+<div>
+<h3>Domain-mismatch caveat, stated plainly</h3>
+<p>Trained on a public movie-review benchmark (GLUE SST-2) as a sentiment-task proxy — no support-ticket dataset this size exists publicly.</p>
+</div>
+</div>
+<aside>This slide is the strongest proof of real engineering -- a project that only shows successes isn't credible.</aside>
+</section>
