@@ -31,10 +31,11 @@ SEGMENTS = [
     ("03_how_i_solved_it", "image", STILLS / "s3.png", None),
     ("04_how_it_works_architecture", "image", STILLS / "architecture.png", None),
     ("05_live_demo_single_prediction_bulk_upload", "video", VIDEOS / "05_home_bulk.webm", HERE / "label_05.png"),
-    ("06_live_demo_dashboard_report_explainability", "video", VIDEOS / "06_dashboard_report.webm", HERE / "label_06.png"),
-    ("07_live_demo_browser_extension", "video", VIDEOS / "07_extension.mp4", HERE / "label_07.png"),
-    ("08_light_technical_explanation_honest_limitations", "image", STILLS / "s4.png", None),
-    ("09_results_close", "image", STILLS / "s5.png", None),
+    ("06_live_demo_actionable_insights", "video", VIDEOS / "06_insights.webm", HERE / "label_06.png"),
+    ("07_live_demo_dashboard_report_explainability", "video", VIDEOS / "07_dashboard_report.webm", HERE / "label_07.png"),
+    ("08_live_demo_browser_extension", "video", VIDEOS / "08_extension.mp4", HERE / "label_08.png"),
+    ("09_light_technical_explanation_honest_limitations", "image", STILLS / "s4.png", None),
+    ("10_results_close", "image", STILLS / "s5.png", None),
 ]
 
 

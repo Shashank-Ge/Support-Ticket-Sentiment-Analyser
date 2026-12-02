@@ -1,4 +1,4 @@
-"""Edit the two raw extension recordings down into one polished 07_extension.webm.
+"""Edit the two raw extension recordings down into one polished 08_extension.webm.
 
 Raw footage is long because it includes the real Render cold-start / batch
 classification wait (honest, but dead air for a demo cut): this trims to
@@ -28,8 +28,8 @@ def zoomed_popup(clip):
 
 
 def main():
-    page = VideoFileClip(str(VIDEOS / "07a_extension_page.webm"))
-    popup = VideoFileClip(str(VIDEOS / "07b_extension_popup.webm"))
+    page = VideoFileClip(str(VIDEOS / "08a_extension_page.webm"))
+    popup = VideoFileClip(str(VIDEOS / "08b_extension_popup.webm"))
 
     establishing = page.subclipped(0, min(3.0, page.duration))
 
@@ -43,7 +43,7 @@ def main():
     popup_edit = zoomed_popup(popup_edit)
 
     final = concatenate_videoclips([establishing, popup_edit])
-    out_path = VIDEOS / "07_extension.mp4"
+    out_path = VIDEOS / "08_extension.mp4"
     final.write_videofile(
         str(out_path), fps=24, codec="libx264", audio=False, threads=4, pixel_format="yuv420p"
     )

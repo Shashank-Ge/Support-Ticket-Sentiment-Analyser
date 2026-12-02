@@ -2,9 +2,19 @@
 
 Run from PROJECT/content/video/. Reads ELEVENLABS_API_KEY from PROJECT/.env
 (the key never gets printed or read into a variable we display).
+
+Pass one or more segment slugs (e.g. `python generate_narration.py
+06_live_demo_actionable_insights`) to regenerate ONLY those segments rather
+than the whole script -- previous_text/next_text context for the untouched
+neighbours still comes from script.md, so the one new segment's narration
+still flows naturally into what's before/after it. No arguments regenerates
+everything (the original behaviour), which re-bills ElevenLabs for every
+segment even unchanged ones -- avoid that when only one segment's text
+actually changed.
 """
 import os
 import re
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -39,13 +49,17 @@ def parse_segments(text: str):
 
 
 def main():
+    only = set(sys.argv[1:]) or None
+
     client = ElevenLabs(api_key=os.environ["ELEVENLABS_API_KEY"])
     text = SCRIPT_PATH.read_text(encoding="utf-8")
     segments = parse_segments(text)
-    print(f"Found {len(segments)} segments")
+    print(f"Found {len(segments)} segments" + (f"; generating only {sorted(only)}" if only else ""))
 
     total_chars = 0
     for i, (slug, body) in enumerate(segments):
+        if only and slug not in only:
+            continue
         out_path = OUT_DIR / f"{slug}.mp3"
         prev_text = segments[i - 1][1] if i > 0 else None
         next_text = segments[i + 1][1] if i + 1 < len(segments) else None

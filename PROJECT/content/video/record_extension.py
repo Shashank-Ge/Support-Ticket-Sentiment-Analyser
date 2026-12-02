@@ -87,8 +87,8 @@ def main():
         popup_video = popup_page.video.path()
         context.close()
 
-    content_final = OUT / "07a_extension_page.webm"
-    popup_final = OUT / "07b_extension_popup.webm"
+    content_final = OUT / "08a_extension_page.webm"
+    popup_final = OUT / "08b_extension_popup.webm"
     Path(content_video).replace(content_final)
     Path(popup_video).replace(popup_final)
     print("wrote", content_final.name, "and", popup_final.name)

@@ -1,12 +1,18 @@
 """Record real screen-capture footage of the live deployed app for the demo video.
 
-Produces two .webm clips under videos/:
-  - 05_home_bulk.webm   (Home single-prediction -> Bulk CSV upload)
-  - 06_dashboard_report.webm (Dashboard -> Report)
+Produces clips under videos/:
+  - 05_home_bulk.webm        (Home single-prediction -> Bulk CSV upload)
+  - 06_insights.webm         (Bulk page, scrolled to the Actionable Insights grid)
+  - 07_dashboard_report.webm (Dashboard -> Report)
+
+Run with an argument to record just one clip (e.g. `python record_demo.py
+insights`) rather than re-recording everything -- useful when only one
+segment's footage actually needs to change. No argument records all three.
 
 Pre-warms the Render backend first (free tier cold-starts in 20-60s) so the
 recorded interaction shows a real, fast response rather than a long spinner.
 """
+import sys
 import time
 from pathlib import Path
 
@@ -73,6 +79,37 @@ def record_home_bulk(p):
     print("wrote", final.name)
 
 
+def record_insights(p):
+    """Bulk page, CSV uploaded, scrolled down to the Actionable Insights
+    2x2 grid -- the new segment inserted between the bulk-upload clip and
+    the dashboard/report clip.
+    """
+    context = p.chromium.launch(headless=True).new_context(
+        viewport={"width": 1920, "height": 1080},
+        record_video_dir=str(OUT),
+        record_video_size={"width": 1920, "height": 1080},
+    )
+    page = context.new_page()
+
+    page.goto(f"{BASE_URL}/bulk", wait_until="networkidle")
+    page.wait_for_timeout(800)
+    page.set_input_files('input[type="file"]', str(SAMPLE_CSV))
+    # Wait for the insights panel specifically (it loads after classification
+    # finishes, via its own secondary call) rather than just the results table.
+    page.wait_for_selector("text=Actionable insights", timeout=60000)
+    page.wait_for_timeout(1500)
+    page.mouse.wheel(0, 650)
+    page.wait_for_timeout(1200)
+    page.mouse.wheel(0, 500)
+    page.wait_for_timeout(4500)  # hold on the priority grid so the viewer can read it
+
+    video_path = page.video.path()
+    context.close()
+    final = OUT / "06_insights.webm"
+    Path(video_path).replace(final)
+    print("wrote", final.name)
+
+
 def record_dashboard_report(p):
     context = p.chromium.launch(headless=True).new_context(
         viewport={"width": 1920, "height": 1080},
@@ -89,16 +126,28 @@ def record_dashboard_report(p):
 
     video_path = page.video.path()
     context.close()
-    final = OUT / "06_dashboard_report.webm"
+    final = OUT / "07_dashboard_report.webm"
     Path(video_path).replace(final)
     print("wrote", final.name)
 
 
+CLIPS = {
+    "home_bulk": record_home_bulk,
+    "insights": record_insights,
+    "dashboard_report": record_dashboard_report,
+}
+
+
 def main():
+    requested = sys.argv[1:] or list(CLIPS.keys())
+    unknown = [r for r in requested if r not in CLIPS]
+    if unknown:
+        raise SystemExit(f"Unknown clip(s) {unknown}; choose from {list(CLIPS)}")
+
     prewarm()
     with sync_playwright() as p:
-        record_home_bulk(p)
-        record_dashboard_report(p)
+        for name in requested:
+            CLIPS[name](p)
 
 
 if __name__ == "__main__":

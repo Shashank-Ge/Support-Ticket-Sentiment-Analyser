@@ -1,9 +1,10 @@
 # Demo / pitch video — narration script
 
 Structure: Problem -> alternatives considered -> how it was solved -> how it works ->
-live demo -> light technical explanation -> close. Each section below is one narration
-"segment" (used for ElevenLabs request-stitching and as a video-assembly cut point).
-Target total runtime: ~5:30.
+live demo (single/bulk, actionable insights, dashboard/report, extension) -> light
+technical explanation -> close. Each section below is one narration "segment" (used
+for ElevenLabs request-stitching and as a video-assembly cut point).
+Target total runtime: ~5:39 (measured from the actual rendered narration, content/video/final/demo_video.mp4).
 
 ---
 
@@ -59,7 +60,19 @@ a CSV with a batch of messages, it classifies all of them in one pass, and gives
 breakdown of how many came back positive versus negative, which I can export straight
 back out as a CSV.
 
-## 6. Live demo — dashboard, report, explainability (3:15–3:50)
+## 6. Live demo — actionable insights (3:15–3:50)
+
+[VISUAL: screen recording — Bulk page, scrolled down to the Actionable Insights panel]
+
+A percentage split only tells you that something's wrong, not what to do about it. So
+right after the bulk upload finishes, the app reads through every negative review,
+clusters the ones describing the same problem together, and drops them into a two-by-two
+priority grid — critical and urgent, critical but it can wait, urgent but minor, and low
+priority — each one with a real percentage share and a suggested fix. The positive side
+gets the same treatment: what's actually working, summarized instead of buried in a wall
+of five-star reviews.
+
+## 7. Live demo — dashboard, report, explainability (3:50–4:25)
 
 [VISUAL: screen recording — Dashboard, then Report page]
 
@@ -68,7 +81,7 @@ live from the backend, not hand-typed numbers. The report page goes one level de
 full methodology, the metrics table for both models side by side, and the exact
 improvement BERT gives over the baseline.
 
-## 7. Live demo — browser extension (3:50–4:20)
+## 8. Live demo — browser extension (4:25–4:55)
 
 [VISUAL: screen recording — Chrome extension popup on a real page with reviews]
 
@@ -78,7 +91,7 @@ no special setup for this specific site — it scans the page, sends the text to
 same classifier, and comes back with a sentiment breakdown for everything it found, in
 a few seconds.
 
-## 8. Light technical explanation + honest limitations (4:20–5:05)
+## 9. Light technical explanation + honest limitations (4:55–5:40)
 
 The reason BERT beats the TF-IDF baseline isn't a bigger number of features — it's
 context. TF-IDF sees a bag of words with no order; BERT reads the sentence and
@@ -91,7 +104,7 @@ labeled dataset of that scale doesn't exist for this domain publicly. The honest
 engineering log for this project — every real bug, every wrong assumption, every
 limitation — is published alongside the code, not cleaned up after the fact.
 
-## 9. Results & close (5:05–5:30)
+## 10. Results & close (5:40–6:05)
 
 [VISUAL: results table / slide]
 
