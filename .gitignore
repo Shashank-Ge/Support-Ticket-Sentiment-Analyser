@@ -37,6 +37,21 @@ PROJECT/backend/.env
 .env
 .deploy_secrets.sh
 
+# --- Generated presentation / demo-video deliverables ---
+# The scripts that BUILD these (build_pptx.py, generate_narration.py,
+# assemble.py, slides.html, the Artifact deck's project/ source, etc.) are
+# source and stay tracked -- only their large, fully-regeneratable binary
+# output is excluded here, the same reasoning as the model-weight exclusions
+# above (Caveat 56): keep the repo's git history out of the business of
+# carrying megabytes of rebuildable audio/video/render output. Re-run the
+# scripts in PROJECT/content/{video,ppt}/ to regenerate everything below.
+PROJECT/content/video/audio/
+PROJECT/content/video/videos/
+PROJECT/content/video/final/
+PROJECT/content/video/stills/
+PROJECT/content/ppt/stills/
+PROJECT/content/ppt/*.pptx
+
 # --- OS / editor ---
 .DS_Store
 Thumbs.db
