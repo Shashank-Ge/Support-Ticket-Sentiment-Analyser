@@ -226,11 +226,16 @@ class Theme:
 
 @dataclass
 class InsightsFacts:
+    """Deliberately NOT pre-bucketed into the four quadrant sections: when
+    `backend/llm_polish.py` is configured, it can override a theme's
+    `critical`/`urgent` flags after reading the real quotes (the rule-based
+    keyword lists below are tuned for SaaS support tickets and have no idea
+    what to do with, say, movie reviews). Bucketing happens once, in
+    backend/routers/insights.py, AFTER any such override -- see
+    `bucket_by_quadrant` below.
+    """
+
     negative_themes: list[Theme]
-    critical_urgent: list[Theme]
-    critical_not_urgent: list[Theme]
-    urgent_minor: list[Theme]
-    low_priority: list[Theme]
     appreciation_points: list[Theme]
     negative_total: int
     positive_total: int
@@ -245,7 +250,7 @@ def _matches_any(haystack: str, keywords: frozenset[str]) -> bool:
     return any(keyword in haystack for keyword in keywords)
 
 
-def _quadrant(critical: bool, urgent: bool) -> str:
+def classify_quadrant(critical: bool, urgent: bool) -> str:
     if critical and urgent:
         return QUADRANT_CRITICAL_URGENT
     if critical:
@@ -372,7 +377,7 @@ def extract_themes(items: list[dict], label: str, max_themes: int, start_id: int
             examples=[_truncate(text)],
             critical=critical,
             urgent=urgent,
-            quadrant=_quadrant(critical, urgent) if label == NEGATIVE_LABEL else None,
+            quadrant=classify_quadrant(critical, urgent) if label == NEGATIVE_LABEL else None,
             summary=_fallback_summary(term, 1, 1.0, label),
         )
         if label == NEGATIVE_LABEL:
@@ -444,7 +449,7 @@ def extract_themes(items: list[dict], label: str, max_themes: int, start_id: int
             examples=examples,
             critical=critical,
             urgent=urgent,
-            quadrant=_quadrant(critical, urgent) if label == NEGATIVE_LABEL else None,
+            quadrant=classify_quadrant(critical, urgent) if label == NEGATIVE_LABEL else None,
             summary=_fallback_summary(term, count, pct, label),
         )
         if label == NEGATIVE_LABEL:
@@ -474,18 +479,31 @@ def build_insights(items: list[dict]) -> InsightsFacts:
         for theme in (*negative_themes, *appreciation_points):
             theme.pct_of_total = round(theme.count / grand_total, 4)
 
+    return InsightsFacts(
+        negative_themes=negative_themes,
+        appreciation_points=appreciation_points[:MAX_PER_SECTION],
+        negative_total=negative_total,
+        positive_total=positive_total,
+    )
+
+
+def bucket_by_quadrant(negative_themes: list[Theme]) -> dict[str, list[Theme]]:
+    """Split `negative_themes` into the four display sections by their
+    CURRENT `.quadrant` field. Called once, in backend/routers/insights.py,
+    AFTER any AI polish has had a chance to override a theme's
+    `critical`/`urgent` flags (and therefore its quadrant) -- never baked
+    into `build_insights` itself, so a theme relabelled by the LLM lands in
+    its corrected section rather than the rule-based keyword guess's one.
+    """
+
     def _section(quadrant: str) -> list[Theme]:
         matching = [t for t in negative_themes if t.quadrant == quadrant]
         matching.sort(key=lambda t: t.count, reverse=True)
         return matching[:MAX_PER_SECTION]
 
-    return InsightsFacts(
-        negative_themes=negative_themes,
-        critical_urgent=_section(QUADRANT_CRITICAL_URGENT),
-        critical_not_urgent=_section(QUADRANT_CRITICAL_NOT_URGENT),
-        urgent_minor=_section(QUADRANT_URGENT_MINOR),
-        low_priority=_section(QUADRANT_LOW_PRIORITY),
-        appreciation_points=appreciation_points[:MAX_PER_SECTION],
-        negative_total=negative_total,
-        positive_total=positive_total,
-    )
+    return {
+        QUADRANT_CRITICAL_URGENT: _section(QUADRANT_CRITICAL_URGENT),
+        QUADRANT_CRITICAL_NOT_URGENT: _section(QUADRANT_CRITICAL_NOT_URGENT),
+        QUADRANT_URGENT_MINOR: _section(QUADRANT_URGENT_MINOR),
+        QUADRANT_LOW_PRIORITY: _section(QUADRANT_LOW_PRIORITY),
+    }

@@ -15,7 +15,15 @@ import logging
 from fastapi import APIRouter
 
 from backend import llm_polish
-from backend.insights import Theme, build_insights
+from backend.insights import (
+    QUADRANT_CRITICAL_NOT_URGENT,
+    QUADRANT_CRITICAL_URGENT,
+    QUADRANT_LOW_PRIORITY,
+    QUADRANT_URGENT_MINOR,
+    Theme,
+    bucket_by_quadrant,
+    build_insights,
+)
 from backend.schemas import InsightsRequest, InsightsResponse, ThemeOut
 
 logger = logging.getLogger(__name__)
@@ -47,11 +55,15 @@ def _to_theme_out(theme: Theme) -> ThemeOut:
 def get_insights(request: InsightsRequest):
     """Cluster `request.results` into themes and split them into priorities.
 
-    Always returns deterministic, offline theme data (backend/insights.py).
-    If `GROQ_API_KEY` is configured, that data is additionally polished into
-    better prose by an LLM (backend/llm_polish.py) -- `ai_polished` in the
-    response says whether that happened. Either way the counts, percentages
-    and example quotes are the same real data; polish only touches wording.
+    Always returns deterministic, offline theme data (backend/insights.py),
+    whose critical/urgent judgment comes from a keyword list tuned for SaaS
+    support tickets. If `GROQ_API_KEY` is configured, an LLM re-labels and
+    re-prioritizes every theme after reading its real example quotes --
+    adapting to whatever is actually being reviewed (movie, product,
+    service, ticket, anything) rather than assuming "support ticket" --
+    and `ai_polished` says whether that happened. Quadrant bucketing runs
+    AFTER that override, so a theme the LLM reclassifies lands in its
+    corrected section rather than the rule-based guess's one.
     """
     items = [
         {"text": r.text, "label": r.label, "confidence": r.confidence} for r in request.results
@@ -69,12 +81,14 @@ def get_insights(request: InsightsRequest):
         llm_polish.apply_polish(facts, polished)
         ai_polished = True
 
+    sections = bucket_by_quadrant(facts.negative_themes)
+
     return InsightsResponse(
         negative_themes=[_to_theme_out(t) for t in facts.negative_themes],
-        critical_urgent=[_to_theme_out(t) for t in facts.critical_urgent],
-        critical_not_urgent=[_to_theme_out(t) for t in facts.critical_not_urgent],
-        urgent_minor=[_to_theme_out(t) for t in facts.urgent_minor],
-        low_priority=[_to_theme_out(t) for t in facts.low_priority],
+        critical_urgent=[_to_theme_out(t) for t in sections[QUADRANT_CRITICAL_URGENT]],
+        critical_not_urgent=[_to_theme_out(t) for t in sections[QUADRANT_CRITICAL_NOT_URGENT]],
+        urgent_minor=[_to_theme_out(t) for t in sections[QUADRANT_URGENT_MINOR]],
+        low_priority=[_to_theme_out(t) for t in sections[QUADRANT_LOW_PRIORITY]],
         appreciation_points=[_to_theme_out(t) for t in facts.appreciation_points],
         negative_total=facts.negative_total,
         positive_total=facts.positive_total,

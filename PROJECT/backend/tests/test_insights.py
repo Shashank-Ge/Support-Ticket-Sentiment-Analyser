@@ -158,12 +158,8 @@ def test_build_insights_buckets_and_totals():
     assert facts.appreciation_points
     # Every theme in any quadrant section must also appear in negative_themes.
     negative_ids = {t.id for t in facts.negative_themes}
-    all_sectioned = [
-        *facts.critical_urgent,
-        *facts.critical_not_urgent,
-        *facts.urgent_minor,
-        *facts.low_priority,
-    ]
+    sections = insights.bucket_by_quadrant(facts.negative_themes)
+    all_sectioned = [t for themes in sections.values() for t in themes]
     for theme in all_sectioned:
         assert theme.id in negative_ids
     # Every negative theme lands in exactly one of the four sections.
@@ -182,10 +178,8 @@ def test_build_insights_handles_all_positive_batch():
     facts = insights.build_insights(items)
     assert facts.negative_total == 0
     assert facts.negative_themes == []
-    assert facts.critical_urgent == []
-    assert facts.critical_not_urgent == []
-    assert facts.urgent_minor == []
-    assert facts.low_priority == []
+    sections = insights.bucket_by_quadrant(facts.negative_themes)
+    assert all(themes == [] for themes in sections.values())
     assert facts.appreciation_points  # positive side still populated
 
 
@@ -261,6 +255,108 @@ def test_insights_endpoint_applies_polish_when_available(client, monkeypatch):
     assert body["ai_polished"] is True
     assert body["negative_themes"][0]["summary"] == "POLISHED SUMMARY"
     assert body["negative_themes"][0]["action"] == "POLISHED ACTION"
+
+
+def test_apply_polish_overrides_label_and_requadrants():
+    # Simulates the real scenario this feature exists for: a movie-review
+    # theme the rule-based SaaS-keyword pass has no way to flag (no
+    # "refund"/"outage"/"crash" keyword, low frequency) gets a real label
+    # and an upgraded critical/urgent judgment from the LLM, grounded in
+    # its actual quotes -- apply_polish must both rename it AND move it
+    # into the correct quadrant.
+    items = [_item("The third act pacing completely fell apart and ruined the ending for me.", "Negative", 0.9)]
+    facts = insights.build_insights(items)
+    theme = facts.negative_themes[0]
+    assert theme.quadrant == insights.QUADRANT_LOW_PRIORITY  # no SaaS keyword matches this
+
+    polished = {
+        theme.id: {
+            "label": "Weak third-act pacing",
+            "summary": "The film's final act rushes its resolution, undercutting the ending.",
+            "critical": True,
+            "urgent": False,
+            "action": "Note for the editing team: the third act needs more room to breathe in a future cut.",
+        }
+    }
+    llm_polish.apply_polish(facts, polished)
+
+    assert theme.label == "Weak third-act pacing"
+    assert theme.critical is True
+    assert theme.urgent is False
+    assert theme.quadrant == insights.QUADRANT_CRITICAL_NOT_URGENT
+
+    sections = insights.bucket_by_quadrant(facts.negative_themes)
+    assert theme in sections[insights.QUADRANT_CRITICAL_NOT_URGENT]
+    assert theme not in sections[insights.QUADRANT_LOW_PRIORITY]
+
+
+def test_apply_polish_replaces_stale_action_when_llm_declines_one():
+    # If the LLM relabels a theme but returns action=null (it judged there's
+    # nothing to act on -- e.g. a misclassified-negative review that reads
+    # as praise), the OLD keyword-template action text must not survive
+    # unchanged next to the new label/summary -- that clash is exactly the
+    # inconsistency found when testing against real movie reviews.
+    items = [_item("I want to watch this again immediately, it was so much fun!", "Negative", 0.6)]
+    facts = insights.build_insights(items)
+    theme = facts.negative_themes[0]
+    old_action = theme.action
+
+    polished = {
+        theme.id: {
+            "label": "Instant rewatch appeal",
+            "summary": "The viewer loved it enough to want to rewatch it right away.",
+            "critical": False,
+            "urgent": False,
+            "action": None,
+        }
+    }
+    llm_polish.apply_polish(facts, polished)
+
+    assert theme.label == "Instant rewatch appeal"
+    assert theme.action != old_action
+    assert "investigate and resolve" not in theme.action.lower()
+
+
+def test_insights_endpoint_requadrants_after_polish(client, monkeypatch):
+    """End-to-end: the LLM reclassifying a theme must move it to the
+    corresponding section in the actual HTTP response, not just mutate the
+    Theme object in isolation.
+    """
+
+    def fake_polish(facts):
+        theme = facts.negative_themes[0]
+        assert theme.quadrant == "low_priority"
+        return {
+            theme.id: {
+                "label": "Confusing plot twist",
+                "summary": "Viewers found the climax hard to follow.",
+                "critical": True,
+                "urgent": True,
+                "action": "Lesson for future scripts: clarify the climax's motivation earlier.",
+            }
+        }
+
+    monkeypatch.setattr(llm_polish, "polish", fake_polish)
+
+    response = client.post(
+        INSIGHTS_URL,
+        json={
+            "results": [
+                {
+                    "text": "The ending made no sense and the twist felt completely unearned.",
+                    "label": "Negative",
+                    "label_id": 0,
+                    "confidence": 0.9,
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ai_polished"] is True
+    assert len(body["critical_urgent"]) == 1
+    assert body["critical_urgent"][0]["label"] == "Confusing plot twist"
+    assert body["low_priority"] == []
 
 
 def test_insights_endpoint_falls_back_when_polish_raises(client, monkeypatch):
