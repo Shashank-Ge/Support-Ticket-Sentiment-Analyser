@@ -103,14 +103,18 @@ uvicorn main:app --reload --port 8000
 ```
 Swagger docs: http://localhost:8000/docs
 
-**About BERT training time:** this project trains BERT on a stratified 20,000-row
-subsample for 1 epoch rather than the full 67,349 rows for 3 epochs, specifically to
-fit a hard same-night deadline on CPU-only hardware (no usable local GPU — see
+**About BERT training time:** `training/train_bert.py` now runs the PRD's full spec
+by default — all 67,349 rows, 3 epochs. The same-night build originally subsampled
+to 20,000 rows for 1 epoch to fit a hard CPU-only deadline (see
 [`Challenges and Caveats/02`](../Challenges%20and%20Caveats/02-no-usable-gpu-cpu-training.md)
 and [`/53`](../Challenges%20and%20Caveats/53-training-data-subsampled-for-cpu-time-budget.md)).
-The full configuration is documented and easy to restore (bump `TRAIN_SUBSAMPLE_SIZE`
-and `EPOCHS` back up in `training/train_bert.py`); on a free Colab GPU the full run
-takes roughly 15–20 minutes.
+The full-spec retrain was first tried unattended on CPU (measured at ~12 hours) and
+abandoned ~7.5 hours in, ~90% through epoch 2 of 3, in favor of a **free Google
+Colab T4 GPU** — same script, `device=cuda` — which finished in **27.5 minutes
+total**. See [`Challenges and Caveats/59`](../Challenges%20and%20Caveats/59-full-spec-retrain-on-cpu.md)
+for the honest timing math and the pivot. If you don't have a GPU handy, a Colab
+notebook running this same script is the fastest path — not CPU, even with time to
+spare.
 
 ### Frontend
 
@@ -146,15 +150,18 @@ Full request/response schemas: see the PRD (section 11) or the live Swagger UI a
 
 | Metric | TF-IDF baseline | Fine-tuned BERT |
 |---|---|---|
-| Accuracy | 81.65% | **91.63%** |
-| F1 score | 82.57% | **91.81%** |
-| Precision | 79.96% | **91.50%** |
-| Recall | 85.36% | **92.12%** |
+| Accuracy | 81.65% | **92.66%** |
+| F1 score | 82.57% | **92.90%** |
+| Precision | 79.96% | **91.48%** |
+| Recall | 85.36% | **94.37%** |
 
 BERT clears every PRD section 12.1 target (accuracy/F1 ≥91%, precision/recall ≥90%)
-and beats TF-IDF by +9.98 points accuracy / +9.24 points F1 — on a 20,000-row
-subsample trained for 1 epoch, not the full 67,349 rows for 3 epochs the PRD
-specifies (see the caveats below for why). See
+and beats TF-IDF by +11.01 points accuracy / +10.33 points F1 — now trained on the
+PRD's actual full spec, all 67,349 rows for 3 epochs, not a subsample. (The
+same-night build's original 20,000-row/1-epoch result, 91.63% accuracy / 91.81%
+F1, remains in git history; see the caveats below for the full retrain story,
+including why it finished on a free Colab GPU rather than the CPU box that ran
+it for 7.5 hours first.) See
 [`docs/evaluation_report.md`](docs/evaluation_report.md) for the full methodology,
 generated — not hand-typed — from the real metrics produced by
 `training/train_tfidf.py` and `training/train_bert.py`.

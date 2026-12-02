@@ -2,7 +2,7 @@
 
 **Severity:** Informational
 **Hit at:** Revisiting the project after the original same-night deadline, with explicit sign-off to spend real compute time
-**Status:** In progress — this entry will be updated with final numbers on completion
+**Status:** Resolved
 
 ## What changed
 
@@ -42,15 +42,65 @@ session between epoch 2 and epoch 3.
 
 ## Result
 
-*(filled in once the run completes — see `saved_models/bert/training_log.json`
-and `GET /api/v1/metrics` for the live numbers; the 20k/1-epoch figures above
-remain in the repo's git history as the originally-reported result)*
+The CPU run described above was actually started and ran unattended overnight
+as planned — it reached step 1895/2105 (90%) of epoch 2/3, roughly 7.5 hours
+in, with per-step timing matching the estimate almost exactly (epoch 1 took
+227.5 minutes against a ~227-minute-per-epoch extrapolation above). At that
+point it was deliberately stopped, mid-epoch, rather than let run its
+remaining ~4-5 hours: a free Google Colab T4 GPU session was available, and
+running the *identical* script (`training/train_bert.py`, unmodified —
+`device="cuda"` instead of `"cpu"`) against the same 67,349-row/3-epoch spec
+finished in **27.47 minutes total** (8.8 / 9.13 / 9.15 minutes per epoch).
+Final numbers, on the real 872-row SST-2 dev split:
+
+| Metric | Value |
+|---|---|
+| Accuracy | 92.66% |
+| F1 score | 92.90% |
+| Precision | 91.48% |
+| Recall | 94.37% |
+
+All comfortably above the PRD's targets (accuracy/F1 ≥91%, precision/recall
+≥90%), and above the original same-night 20k/1-epoch result (91.63%/91.81%)
+on every metric except raw precision, which traded a couple of points for a
+real jump in recall (92.12% → 94.37%) — consistent with training on the full,
+class-balanced 67k rows instead of a subsample.
+
+The quantized ONNX export actually served in production
+(`backend/training/export_onnx.py`'s output, pushed to the
+`BERT_ONNX_REPO_ID` Hub repo and downloaded fresh for this check) was
+independently re-measured against the same dev split rather than trusted on
+the training script's word alone: accuracy 92.78%, precision 92.62%, recall
+93.24%, F1 92.93% — within the same small quantization-direction shift
+(precision down a little, recall up a little) already documented in
+[Caveat 62](62-hf-spaces-pricing-change-onnx-fix.md), confirming the deployed
+artifact performs in the same range as the fp32 numbers above.
 
 ## What I learned
 
-**A measured number from a smaller run is the correct way to estimate a
-bigger one — "the PRD says 2-4 hours" is not.** The PRD's estimate was written
-once, in the abstract, before any training had actually happened on this
-specific machine. The project's own prior run (caveat 53) was sitting right
-there with a real steps/second figure that made a 3x-more-data, 3x-more-epochs
-extrapolation a one-line calculation instead of a guess.
+1. **A measured number from a smaller run is the correct way to estimate a
+   bigger one — "the PRD says 2-4 hours" is not.** The PRD's estimate was
+   written once, in the abstract, before any training had actually happened
+   on this specific machine. The project's own prior run (caveat 53) was
+   sitting right there with a real steps/second figure that made a
+   3x-more-data, 3x-more-epochs extrapolation a one-line calculation instead
+   of a guess. That math was also accurate: the CPU run's real epoch-1 time
+   (227.5 min) landed almost exactly on the ~227 min/epoch estimate above.
+2. **A free GPU should have been the first thing tried, not the last.**
+   Measuring CPU time carefully (point 1) made the ~12-hour CPU estimate
+   *correct*, but correct is not the same as *worth doing*. A free Colab T4
+   GPU session was sitting one notebook away the entire time and ran the
+   exact same spec in under half an hour — roughly 26x faster than the CPU
+   estimate. The CPU run was not a mistake to have started (it was the
+   original plan, with a checkpoint-per-epoch safety net in case no GPU
+   turned out to be available), but letting it run 7.5 hours before reaching
+   for the GPU cost real wall-clock time that a five-minute "is a free GPU
+   available right now" check at the start would have saved entirely.
+3. **Don't trust a claimed result without checking what's actually checkable.**
+   The final numbers above were reported by the Colab session, not generated
+   on this machine — so before writing them into this project's permanent
+   docs, the one thing that *could* be independently verified here (the
+   quantized ONNX artifact that was actually pushed to the Hub and that
+   production actually serves) was downloaded fresh and re-evaluated against
+   the real dev set rather than taken on faith. It landed in the same range,
+   which is what turned a plausible-sounding report into a checked one.

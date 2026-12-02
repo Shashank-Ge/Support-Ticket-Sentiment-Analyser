@@ -220,20 +220,31 @@ def build_markdown(report: dict) -> str:
                 )
             add("")
 
+        if bert.get("note"):
+            add(f"> {bert['note']}")
+            add("")
+
     # --- Honest caveats ---------------------------------------------------
     add("## Honest caveats")
     add("")
     add("These are limitations of the delivered system, not excuses. The full "
         "log lives in the repository's `Challenges and Caveats/` folder.")
     add("")
-    add("1. **No usable GPU — BERT was fine-tuned on CPU.** This forced two "
-        "deviations from the PRD's training config: a stratified subsample of "
-        "the training set rather than all 67,349 rows, and fewer epochs than "
-        "specified. Class balance was preserved exactly in the subsample. With "
-        "a GPU and the full set, BERT's numbers above would be expected to "
-        "improve, not degrade. See "
-        "`Challenges and Caveats/02-no-usable-gpu-cpu-training.md` and "
-        "`53-training-data-subsampled-for-cpu-time-budget.md`.")
+    add("1. **No usable local GPU, so BERT was first fine-tuned on CPU — "
+        "which forced a same-night scope cut, and later an abandoned 7.5-hour "
+        "retrain.** The original same-night build subsampled the training set "
+        "to 20,000 rows for 1 epoch rather than the PRD's full 67,349 rows / "
+        "3 epochs, to fit a CPU-only deadline (91.63% accuracy / 91.81% F1 — "
+        "still in git history). With the deadline lifted, the full-spec retrain "
+        "was re-attempted unattended on CPU, measured at ~12 hours; it was "
+        "deliberately abandoned ~7.5 hours in (step 1895/2105 of epoch 2/3, "
+        "~90%) in favor of a **free Google Colab T4 GPU**, which completed the "
+        "identical 67,349-row/3-epoch spec in **27.5 minutes total** — the "
+        "numbers above. The honest lesson: a free GPU was available the whole "
+        "time and should have been the first thing tried, not the CPU. See "
+        "`Challenges and Caveats/02-no-usable-gpu-cpu-training.md`, "
+        "`53-training-data-subsampled-for-cpu-time-budget.md`, and "
+        "`59-full-spec-retrain-on-cpu.md`.")
     add("")
     add("2. **Domain mismatch: trained on movie reviews, deployed for support "
         "tickets.** SST-2 is Rotten Tomatoes review sentences. The product is a "

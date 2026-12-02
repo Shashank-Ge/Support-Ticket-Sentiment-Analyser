@@ -24,17 +24,23 @@ This repository is split into three parts:
 
 | Metric | TF-IDF baseline | Fine-tuned BERT | PRD target met? |
 |---|---|---|---|
-| Accuracy | 81.65% | **91.63%** | BERT yes · TF-IDF no |
-| F1 score | 82.57% | **91.81%** | BERT yes · TF-IDF no |
-| Precision | 79.96% | **91.50%** | BERT yes · TF-IDF no |
-| Recall | 85.36% | **92.12%** | both yes |
+| Accuracy | 81.65% | **92.66%** | BERT yes · TF-IDF no |
+| F1 score | 82.57% | **92.90%** | BERT yes · TF-IDF no |
+| Precision | 79.96% | **91.48%** | BERT yes · TF-IDF no |
+| Recall | 85.36% | **94.37%** | both yes |
 
-BERT beats the TF-IDF baseline by **+9.98 points accuracy** and **+9.24 points F1** — the
-PRD's critical requirement — despite being fine-tuned on a stratified 20,000-row
-subsample for 1 epoch rather than the full 67,349 rows for 3 epochs (a deliberate,
-documented scope cut to fit a same-night CPU-only build; see
+BERT beats the TF-IDF baseline by **+11.01 points accuracy** and **+10.33 points F1** —
+the PRD's critical requirement — now trained on the PRD's exact spec: the full
+67,349-row training set for 3 epochs. The same-night build originally shipped a
+stratified 20,000-row/1-epoch subsample to fit a CPU-only deadline (91.63%
+accuracy / 91.81% F1 — still in git history, see
 [`Challenges and Caveats/53`](Challenges%20and%20Caveats/53-training-data-subsampled-for-cpu-time-budget.md)).
-Both numbers are generated, not hand-typed — see
+The full-spec retrain was first re-attempted unattended on CPU (measured at ~12
+hours) and deliberately abandoned ~7.5 hours in, ~90% through epoch 2 of 3, in
+favor of a **free Google Colab T4 GPU**, which finished the identical spec in
+**27.5 minutes total** — the numbers above come from that run. See
+[`Challenges and Caveats/59`](Challenges%20and%20Caveats/59-full-spec-retrain-on-cpu.md)
+for the honest writeup of that pivot. Both numbers are generated, not hand-typed — see
 [`PROJECT/docs/evaluation_report.md`](PROJECT/docs/evaluation_report.md) or the live
 `GET /api/v1/metrics` endpoint.
 

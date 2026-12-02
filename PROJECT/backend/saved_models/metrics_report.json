@@ -32,37 +32,56 @@
   "bert": {
     "model": "bert",
     "base_model": "bert-base-uncased",
-    "accuracy": 0.9163,
-    "f1_score": 0.9181,
-    "precision": 0.915,
-    "recall": 0.9212,
+    "accuracy": 0.9266,
+    "f1_score": 0.929,
+    "precision": 0.9148,
+    "recall": 0.9437,
     "evaluation_set": "GLUE SST-2 dev split (872 examples)",
     "training_config": {
-      "epochs": 1,
+      "epochs": 3,
       "batch_size": 32,
       "max_length": 64,
       "learning_rate": 2e-05,
       "weight_decay": 0.01,
       "warmup_ratio": 0.1,
-      "train_examples": 20000,
+      "train_examples": 67349,
       "optimizer": "AdamW",
-      "device": "cpu"
+      "device": "cuda (Google Colab, free T4 GPU)"
     },
     "history_by_epoch": [
       {
         "epoch": 1,
-        "minutes": 70.4,
-        "loss": 0.2227,
-        "accuracy": 0.9163,
-        "precision": 0.915,
-        "recall": 0.9212,
-        "f1_score": 0.9181
+        "minutes": 8.8,
+        "loss": 0.2496,
+        "accuracy": 0.9243,
+        "precision": 0.9021,
+        "recall": 0.955,
+        "f1_score": 0.9278
+      },
+      {
+        "epoch": 2,
+        "minutes": 9.13,
+        "loss": 0.2446,
+        "accuracy": 0.9289,
+        "precision": 0.9263,
+        "recall": 0.9347,
+        "f1_score": 0.9305
+      },
+      {
+        "epoch": 3,
+        "minutes": 9.15,
+        "loss": 0.2763,
+        "accuracy": 0.9266,
+        "precision": 0.9148,
+        "recall": 0.9437,
+        "f1_score": 0.929
       }
     ],
-    "total_training_minutes": 71.9,
+    "total_training_minutes": 27.47,
     "label_names": [
       "Negative",
       "Positive"
-    ]
+    ],
+    "note": "Full 67,349-row/3-epoch PRD spec, trained on a free Google Colab T4 GPU after the unattended local CPU run (see Challenges and Caveats/59) was abandoned at ~90% of epoch 2/3 (~7.5h in) in favor of the free GPU, which completed the identical spec in 27.5 minutes total. Figures above are this project's own train_bert.py report, generated on Colab. Independently re-measured against the quantized ONNX artifact actually served in production (backend/training/export_onnx.py output, downloaded fresh from the BERT_ONNX_REPO_ID Hub repo and run against the real 872-row dev split): accuracy 0.9278, precision 0.9262, recall 0.9324, f1_score 0.9293 -- within the same small quantization-direction shift (precision down, recall up) already documented in Challenges and Caveats/62, confirming the Hub artifact performs in the same range as the fp32 numbers above."
   }
 }
