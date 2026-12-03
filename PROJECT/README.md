@@ -37,9 +37,13 @@ into root-cause issues and triaged into a 2x2 priority grid (critical & urgent /
 critical, not urgent / urgent, minor / low priority), each with a real percentage
 share and a suggested fix, while positive tickets are summarized into appreciation
 points — what's actually working. The clustering itself (TF-IDF + similarity, or
-MiniBatchKMeans at larger scale) is free and runs offline; an optional free-tier
-Groq key (`GROQ_API_KEY`, see `backend/.env.example`) additionally polishes the
-wording via an LLM without ever inventing facts not already in the data.
+MiniBatchKMeans at larger scale) is free, runs offline, and uses a keyword list
+tuned for SaaS support tickets to guess critical/urgent — which is a poor guess
+for, say, movie reviews. An optional free-tier Groq key (`GROQ_API_KEY`, see
+`backend/.env.example`) hands the LLM each cluster's real quotes and lets it
+re-label AND re-prioritize based on what's actually being reviewed (software,
+a film, a product, anything), rather than just rewording the SaaS-flavored
+guess — still grounded only in the facts it was given, never inventing one.
 
 Grounding paper: Devlin et al., *BERT: Pre-training of Deep Bidirectional
 Transformers for Language Understanding*, NAACL 2019.

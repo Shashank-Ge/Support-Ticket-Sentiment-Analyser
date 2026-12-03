@@ -57,11 +57,15 @@ an extension scan) into root-cause themes, a 2x2 priority grid, and
 appreciation points. No re-inference happens here -- pure CPU text
 clustering (`backend/insights.py`), always free, always correct. Accepts up
 to `MAX_INSIGHTS_SIZE` (default 20,000) rows -- sized for a real company's
-review volume, not one inference call. If `GROQ_API_KEY` is configured
-(see `backend/.env.example`), the returned text is additionally polished by
-an LLM into better prose and more specific fixes; `ai_polished` says whether
-that happened. Either way the counts/percentages/quotes are identical --
-polish only touches wording, never invents a fact.
+review volume, not one inference call. The offline clustering's
+critical/urgent guess comes from a keyword list tuned for SaaS support
+tickets, so it's a weak guess outside that domain (e.g. movie reviews). If
+`GROQ_API_KEY` is configured (see `backend/.env.example`), an LLM reads
+each cluster's real example quotes and can re-label AND re-prioritize it
+based on what's actually being reviewed, not just reword the SaaS-flavored
+guess; `ai_polished` says whether that happened. Either way the
+counts/percentages/quotes are the real, grounded data -- the LLM only
+ever rephrases/re-judges what it was given, never invents a new fact.
 ```json
 // Request
 { "results": [ { "text": "App crashed at checkout", "label": "Negative", "label_id": 0, "confidence": 0.95 }, ... ] }
