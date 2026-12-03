@@ -145,6 +145,11 @@ App: http://localhost:3000
 docker compose up --build
 ```
 
+Insights' optional AI polish works here too -- add `GROQ_API_KEY=...` to the
+root `.env` (the file Docker Compose itself reads for variable substitution;
+separate from `backend/.env`, which the non-Docker `uvicorn` path reads) and
+it reaches the container at runtime only, never baked into the image.
+
 ## API contract
 
 Base URL: `http://localhost:8000/api/v1`

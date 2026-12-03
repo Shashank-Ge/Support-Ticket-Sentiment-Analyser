@@ -30,6 +30,16 @@ services:
       - ./backend/saved_models:/app/backend/saved_models
     environment:
       - PYTHONUNBUFFERED=1
+      # Optional: POST /api/v1/insights works fully offline with none of
+      # these set. GROQ_API_KEY never gets baked into the image (see
+      # .dockerignore) -- it only reaches the container at RUNTIME, here,
+      # read from this file's own directory via Compose's built-in `.env`
+      # convention (the same PROJECT/.env already used for other local
+      # secrets -- add GROQ_API_KEY=... there, or export it in the shell
+      # before `docker compose up`). Leave unset for offline-only insights.
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GROQ_BASE_URL=${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      - GROQ_MODEL=${GROQ_MODEL:-openai/gpt-oss-20b}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 15s

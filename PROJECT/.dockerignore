@@ -9,6 +9,17 @@
 .pytest_cache/
 .ipynb_checkpoints/
 
+# Secrets. backend/Dockerfile's `COPY backend/ ./backend/` would otherwise
+# bake backend/.env (JWT_SECRET_KEY, and now GROQ_API_KEY) straight into
+# the image layer -- found missing here and fixed after GROQ_API_KEY was
+# added to backend/.env this session; GROQ_API_KEY belongs in the
+# container via docker-compose.yml's `environment:` instead, never in the
+# image itself. Real secrets reach the container at runtime, not build time.
+.env
+.env.local
+backend/.env
+backend/.env.local
+
 # Heavy / regenerated BERT artifacts -- same exclusions as the repo's own
 # .gitignore. tfidf_pipeline.pkl and metrics_report.json are NOT excluded:
 # backend/Dockerfile bakes them in on purpose so the image can serve the
