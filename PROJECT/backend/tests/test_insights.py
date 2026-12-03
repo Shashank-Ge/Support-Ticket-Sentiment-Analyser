@@ -9,6 +9,10 @@ dependency, by design.
 
 from __future__ import annotations
 
+import json
+
+import pytest
+
 from backend import insights, llm_polish
 
 INSIGHTS_URL = "/api/v1/insights"
@@ -375,3 +379,115 @@ def test_insights_endpoint_falls_back_when_polish_raises(client, monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["ai_polished"] is False
+
+
+# ---------------------------------------------------------------------------
+# Per-theme "read every review in the category" mechanics
+# ---------------------------------------------------------------------------
+def test_extract_themes_all_texts_includes_every_cluster_member():
+    # The displayed `examples` stay capped for the UI, but `all_texts` (used
+    # only by llm_polish, never serialized) must carry every single review
+    # that landed in the cluster, not just the first few.
+    items = [_item(f"the app crashed during checkout attempt number {i}", "Negative") for i in range(10)]
+    themes = insights.extract_themes(items, "Negative", max_themes=10)
+    assert len(themes) == 1
+    assert len(themes[0].examples) <= 3
+    assert len(themes[0].all_texts) == 10
+    assert set(themes[0].all_texts) == {item["text"] for item in items}
+
+
+def test_reviews_for_call_caps_by_count_and_char_budget():
+    theme = insights.Theme(
+        id=0, label="x", count=3, pct_of_label=1.0, pct_of_total=1.0, avg_confidence=0.9,
+        all_texts=["short one", "short two", "x" * (llm_polish.MAX_REVIEW_CHARS_PER_CALL + 1)],
+    )
+    reviews = llm_polish._reviews_for_call(theme)
+    # Both short reviews fit; the oversized third is dropped once the
+    # budget is already exceeded by what's been included so far, rather
+    # than returning zero reviews.
+    assert reviews[:2] == ["short one", "short two"]
+
+    many = insights.Theme(
+        id=1, label="y", count=100, pct_of_label=1.0, pct_of_total=1.0, avg_confidence=0.9,
+        all_texts=[f"review {i}" for i in range(100)],
+    )
+    assert len(llm_polish._reviews_for_call(many)) <= llm_polish.MAX_REVIEWS_PER_CALL
+
+
+def test_context_quotes_excludes_the_theme_being_judged():
+    items = [
+        _item("the app crashed during checkout", "Negative"),
+        _item("shipping was slow this time", "Negative"),
+        _item("fantastic onboarding experience", "Positive"),
+    ]
+    facts = insights.build_insights(items)
+    target = facts.negative_themes[0]
+    quotes = llm_polish._context_quotes(facts, exclude_id=target.id)
+    assert target.examples[0] not in quotes
+
+
+def test_seconds_until_reset_parses_groq_header_formats():
+    import httpx as _httpx
+
+    def resp(headers):
+        return _httpx.Response(429, headers=headers, request=_httpx.Request("POST", "http://x"))
+
+    assert llm_polish._seconds_until_reset(resp({"x-ratelimit-reset-tokens": "17.43s"})) == pytest.approx(17.43)
+    assert llm_polish._seconds_until_reset(resp({"x-ratelimit-reset-tokens": "10m4.8s"})) == pytest.approx(604.8)
+    assert llm_polish._seconds_until_reset(resp({"retry-after": "5"})) == pytest.approx(5.0)
+    assert llm_polish._seconds_until_reset(resp({})) is None
+
+
+def test_polish_one_retries_once_after_429_then_succeeds(monkeypatch):
+    import httpx as _httpx
+
+    items = [_item("the app crashed during checkout", "Negative")]
+    facts = insights.build_insights(items)
+    theme = facts.negative_themes[0]
+
+    rate_limited = _httpx.Response(
+        429,
+        headers={"x-ratelimit-reset-tokens": "0.01s"},
+        request=_httpx.Request("POST", "http://x"),
+    )
+    success = _httpx.Response(
+        200,
+        json={
+            "choices": [
+                {"message": {"content": json.dumps({"label": "Checkout crash", "summary": "s", "critical": True, "urgent": True, "action": "fix it"})}}
+            ]
+        },
+        request=_httpx.Request("POST", "http://x"),
+    )
+    calls = iter([rate_limited, success])
+    monkeypatch.setattr(llm_polish, "_call_groq", lambda payload: next(calls))
+
+    patch = llm_polish._polish_one(theme, "negative", facts)
+    assert patch is not None
+    assert patch["label"] == "Checkout crash"
+
+
+def test_polish_aggregates_concurrent_per_theme_calls(monkeypatch):
+    items = [
+        _item("the app crashed during checkout", "Negative"),
+        _item("shipping was slow this time", "Negative"),
+        _item("fantastic onboarding experience", "Positive"),
+    ]
+    facts = insights.build_insights(items)
+
+    def fake_polish_one(theme, kind, facts_arg):
+        if theme.id == facts.negative_themes[0].id:
+            return None  # simulate one theme's call failing
+        return {"label": f"polished-{theme.id}", "summary": "s", "critical": None, "urgent": None, "action": None}
+
+    # Don't rely on whether a real GROQ_API_KEY happens to be set in this
+    # environment's backend/.env -- force the "configured" branch directly.
+    monkeypatch.setattr(llm_polish, "_is_configured", lambda: True)
+    monkeypatch.setattr(llm_polish, "_polish_one", fake_polish_one)
+    result = llm_polish.polish(facts)
+
+    failed_id = facts.negative_themes[0].id
+    assert failed_id not in result  # failed call is simply absent, not a total failure
+    other_ids = {t.id for t in (*facts.negative_themes, *facts.appreciation_points)} - {failed_id}
+    for theme_id in other_ids:
+        assert result[theme_id]["label"] == f"polished-{theme_id}"

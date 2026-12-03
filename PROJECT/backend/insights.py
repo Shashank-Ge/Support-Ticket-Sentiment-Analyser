@@ -222,6 +222,12 @@ class Theme:
     quadrant: str | None = None  # one of the QUADRANT_* constants, or None for appreciation themes
     summary: str = ""
     action: str | None = None
+    # EVERY text actually in this cluster, not just the 2-3 truncated
+    # `examples` shown in the UI -- backend/llm_polish.py reads through all
+    # of these (capped for safety, see MAX_REVIEWS_PER_POLISH_CALL) so its
+    # summary reflects the whole category, not a couple of samples. Never
+    # serialized to the API (ThemeOut has no such field) -- internal only.
+    all_texts: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -379,6 +385,7 @@ def extract_themes(items: list[dict], label: str, max_themes: int, start_id: int
             urgent=urgent,
             quadrant=classify_quadrant(critical, urgent) if label == NEGATIVE_LABEL else None,
             summary=_fallback_summary(term, 1, 1.0, label),
+            all_texts=[text],
         )
         if label == NEGATIVE_LABEL:
             theme.action = _fallback_action(term, 1, 1.0)
@@ -426,15 +433,16 @@ def extract_themes(items: list[dict], label: str, max_themes: int, start_id: int
         count = len(doc_indices)
         confidences = [float(subset[i].get("confidence", 0.0)) for i in doc_indices]
         examples = [_truncate(subset[i]["text"]) for i in doc_indices[:MAX_EXAMPLES_PER_THEME]]
+        all_cluster_texts = [subset[i]["text"] for i in doc_indices]
         cluster_text = " ".join(subset[i]["text"].lower() for i in doc_indices)
         pct = count / total
-        raw_themes.append((term, count, pct, confidences, examples, cluster_text))
+        raw_themes.append((term, count, pct, confidences, examples, cluster_text, all_cluster_texts))
 
     raw_themes.sort(key=lambda t: t[1], reverse=True)
     raw_themes = raw_themes[:max_themes]
 
     themes = []
-    for offset, (term, count, pct, confidences, examples, cluster_text) in enumerate(raw_themes):
+    for offset, (term, count, pct, confidences, examples, cluster_text, all_cluster_texts) in enumerate(raw_themes):
         avg_conf = sum(confidences) / len(confidences) if confidences else 0.0
         critical = urgent = False
         if label == NEGATIVE_LABEL:
@@ -451,6 +459,7 @@ def extract_themes(items: list[dict], label: str, max_themes: int, start_id: int
             urgent=urgent,
             quadrant=classify_quadrant(critical, urgent) if label == NEGATIVE_LABEL else None,
             summary=_fallback_summary(term, count, pct, label),
+            all_texts=all_cluster_texts,
         )
         if label == NEGATIVE_LABEL:
             theme.action = _fallback_action(term, count, pct)
