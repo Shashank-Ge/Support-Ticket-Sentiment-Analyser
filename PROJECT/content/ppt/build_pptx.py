@@ -296,25 +296,24 @@ def slide_insights(prs):
     s = blank_slide(prs)
     add_kicker(s, "Beyond The Dashboard")
     add_title(s, "Actionable insights, not just a percentage", size=28)
+    add_picture_contain(s, STILLS / "insights.png",
+                         Inches(0.6), Inches(1.9), Inches(5.9), Inches(4.9))
     items = [
-        ("Negative reviews -> root-cause clusters",
-         "TF-IDF + cosine-similarity clustering (MiniBatchKMeans at larger scale) groups "
-         "differently-worded complaints about the SAME issue together — no manual tagging, "
-         "and it scales to a company's real review volume, not just a handful of tickets."),
-        ("A 2x2 priority grid, not just \"negative\"",
-         "Every issue is scored on two independent axes — critical (business impact) and "
-         "urgent (time-pressure) — crossing into Critical & Urgent, Critical-not-Urgent, "
-         "Urgent-but-Minor, and Low Priority, each with a real percentage share and a "
-         "suggested fix."),
-        ("Appreciation points, and an optional AI polish",
-         "Positive reviews are summarized into what's actually working. An optional "
-         "free-tier Groq key rewrites the wording into sharper prose and fixes — grounded "
-         "in the same extracted facts, never inventing a new one."),
+        ("Root-cause clusters, not a percentage",
+         "TF-IDF + cosine-similarity clustering (MiniBatchKMeans at scale) groups "
+         "differently-worded complaints about the SAME issue -- no manual tagging."),
+        ("A 2x2 priority grid: critical x urgent",
+         "Critical & Urgent, Critical-not-Urgent, Urgent-but-Minor, Low Priority -- "
+         "each issue with a real percentage share and a suggested fix."),
+        ("An LLM reads EVERY review in a category",
+         "Not 2-3 samples -- the optional AI pass (free-tier Groq) re-labels and "
+         "re-prioritizes per category based on what's actually being reviewed (a "
+         "product, a film, anything), grounded only in the real reviews it was given."),
     ]
-    y = Inches(2.15)
+    y = Inches(2.05)
     for title, body in items:
-        add_text(s, Inches(0.7), y, Inches(11.9), Inches(0.45), title, size=19, bold=True, color=INK, font=DISPLAY_FONT)
-        add_text(s, Inches(0.7), y + Inches(0.48), Inches(11.9), Inches(0.8), body, size=14.5, color=MUTED)
+        add_text(s, Inches(6.75), y, Inches(5.9), Inches(0.4), title, size=16.5, bold=True, color=INK, font=DISPLAY_FONT)
+        add_text(s, Inches(6.75), y + Inches(0.42), Inches(5.9), Inches(1.0), body, size=13, color=MUTED)
         y += Inches(1.55)
     footer(s)
     return s
